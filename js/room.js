@@ -150,7 +150,8 @@ function people(force){
  }
 }
 function lobby(){
- const s=state,grid=el(stage,'div',null,'grid'),box=el(grid,'section',null,'panel stack')
+ const s=state,{page,col:grid,spot}=U.stage(stage),box=el(grid,'section',null,'panel stack')
+ spot()
  if(s.settings.mode==='team')crew=box
  else{
   el(box,'h2','พร้อมแล้ว '+s.me.name)
@@ -168,6 +169,7 @@ function lobby(){
  const ready=s.settings.mode==='team'?side:box
  btn(ready,'อ่านวิธีเล่น',()=>U.help(true),'alt')
  const a=el(ready,'a',localStorage.getItem('rx.tutorial.done')?'ฝึกเล่นอีกรอบ':'เพิ่งเคยเล่น? ฝึกก่อน 3 นาที','button alt');a.href='index.html#tutorial';a.target='_blank'
+ U.world(page,{walk:true})
 }
 function menu(){
  const d=el(document.body,'dialog'),box=el(d,'div',null,'stack')
@@ -210,7 +212,7 @@ function plan(view){
   i.addEventListener('input',()=>{status.textContent='';if(i.validity.valid)edit({[key]:+i.value});else r.update()})
   i.onblur=()=>{if(!i.validity.valid&&state?.phase==='plan'){i.value=value(key);r.update()}}
  }
- dock=side(page)
+ dock=side(page);U.world(el(dock.box,'div',null,'mini'),{people:1})
  Object.assign(dock,{auto,keeper,fixed,list})
  tab.pick(can('order')||!can('price')?'order':'price')
 }
@@ -275,14 +277,15 @@ function sync(){
  dock.say.className='say small '+(!online||over?'warn':'soft')
 }
 function showEvent(view){
- const e=state.event,page=el(view,'div',null,'layout'),box=el(page,'section',null,'panel stack')
+ const e=state.event,{page,col,spot}=U.stage(view),box=el(col,'section',null,'panel stack')
+ spot();U.world(page)
  box.id='event'
  const top=el(box,'div',null,'event');icon(top,e.sprite,3)
  const t=el(top,'div',null,'head');el(t,'h2',e.title);el(t,'p',e.text)
- if(state.shop.engineState.closed)return
+ if(state.shop.engineState.closed){condition(col);return}
  el(box,'b',can('event')?'ร้านของคุณจะทำอย่างไร':lead('event').map(q=>q.name).join(', ')+' เป็นคนเลือก ช่วยกันคิดได้')
  e.choices.forEach((c,i)=>choices.push(btn(box,c.label,()=>edit({choice:i}),'choice')))
- dock=side(page)
+ condition(col);dock=side(col)
 }
 function board(parent){
  const s=state,box=el(parent,'section',null,'panel stack')
@@ -314,27 +317,28 @@ function result(view){
  }
  function sums(){
   if(!r)return
-  if(end)el(view,'h2','บัญชีวันสุดท้าย')
+  if(end)el(view,'h2','บัญชีวันสุดท้าย','band')
   U.report(view,r,{lesson:RX_CONTENT.lessons.find(l=>l.trigger===r.trigger)})
  }
  if(!end){sums();condition(view)}
- const grid=el(view,'div',null,'grid');points(grid);board(grid)
+ const grid=el(view,'div',null,'cols');points(grid);board(grid)
  if(end)sums()
- if(s.phase==='result'&&s.settings.mode==='team')crew=el(view,'section',null,'panel stack')
- if(end){const a=el(view,'a','กลับหน้าแรก','button alt');a.href='index.html'}
+ if(s.phase==='result'&&s.settings.mode==='team')crew=el(grid,'section',null,'panel stack')
+ if(end){const a=el(el(view,'div',null,'dock'),'a','กลับหน้าแรก','button alt');a.href='index.html'}
 }
 function build(){
  const s=state,shop=s.shop
  stage.replaceChildren();rows=[];choices=[];dock=tab=crew=tally=null;crewStamp=''
  if(s.phase==='lobby')return lobby()
- if(!shop){crew=el(stage,'section',null,'panel stack narrow');return}
+ if(!shop){const {page,col,spot}=U.stage(stage);spot();crew=el(col,'section',null,'panel stack');U.world(page);return}
  const st=shop.engineState
- btn(U.hud(stage,{day:s.round,days:s.settings.rounds,cash:st.cash,satisfaction:st.satisfaction,ethics:st.ethics}),'เมนู',menu)
- if(s.phase!=='finished'){U.steps(stage,{plan:0,event:1,result:2}[s.phase]);if(s.phase==='plan')condition(stage)}
+ const bar=U.hud(stage,{day:s.round,days:s.settings.rounds,cash:st.cash,satisfaction:st.satisfaction,ethics:st.ethics})
+ btn(bar,'เมนู',menu)
+ if(s.phase!=='finished'){U.steps(bar,{plan:0,event:1,result:2}[s.phase]);if(s.phase==='plan')condition(stage)}
  if(s.phase==='plan'&&!st.closed){
   if(s.round===1&&!localStorage.getItem('rx.tutorial.done'))note(stage,'ic_bulb','วันแรกเริ่มแบบนี้','ดูว่าของแต่ละอย่างพอขายไหม เปิดแท็บตั้งราคา แล้วกด "ส่งแผนวันนี้"')
   plan(stage)
- }else if(s.phase==='event'&&s.event){showEvent(stage);condition(stage)}
+ }else if(s.phase==='event'&&s.event)showEvent(stage)
  else result(stage)
 }
 function render(s){
@@ -380,6 +384,7 @@ addEventListener('hashchange',()=>{
 const code=location.hash.slice(1).toUpperCase()
 $('code').value=code
 const old=get('rx.player.'+code)
+U.world(document.querySelector('.stagepage'),{walk:true})
 if(!RX_NET.available){err.textContent='ห้องออนไลน์ยังไม่พร้อม';join.querySelector('button').disabled=true}
 else if(old){$('nick').value=old.name;connect(code,old.name,old.token)}
 })()

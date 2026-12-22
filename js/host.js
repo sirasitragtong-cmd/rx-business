@@ -332,14 +332,14 @@ function playing(){
  btn(box,'จบเกมตอนนี้',()=>ask('จบเกมตอนนี้?','ทุกร้านหยุดเล่นทันทีและสรุปอันดับ ย้อนกลับไม่ได้','จบเกม',()=>send('finish'),'danger'),'danger').id='finish'
 }
 function finished(){
- const box=el(stage,'section',null,'panel stack'),top=ranked().slice(0,3)
+ const page=el(stage,'div',null,'cols two-cols'),box=el(page,'section',null,'panel stack'),top=ranked().slice(0,3)
  el(box,'h2','ผลการแข่งขัน')
  const p=el(box,'div',null,'podium')
  for(const x of top){const d=el(p,'div');if(x.rank===1)icon(d,'ic_trophy',4);el(d,'b',x.name);el(d,'span',fmt(x.total)+' คะแนน','small');el(d,'strong',x.rank)}
  const two=el(box,'div',null,'two')
  btn(two,'ดาวน์โหลดผล (Excel)',csv,'alt')
  btn(two,'สร้างห้องใหม่',()=>ask('สร้างห้องใหม่?','หน้านี้จะเปลี่ยนไปห้องใหม่ ดาวน์โหลดผลก่อนถ้าอยากเก็บไว้','สร้างห้องใหม่',create)).id='again'
- tab='shops';crowd(stage)
+ tab='shops';crowd(page)
 }
 function csv(){
  const clean=v=>{let t=String(v??'');if(/^[\s\uFEFF]*[=+@-]/.test(t)&&typeof v!=='number')t="'"+t;return '"'+t.replaceAll('"','""')+'"'}
@@ -426,6 +426,7 @@ async function create(){
  }catch{$('create').disabled=false;err.textContent='สร้างห้องไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง'}
 }
 $('create').onclick=create
+U.world(document.querySelector('.stagepage'),{walk:true})
 setInterval(tick,250)
 if(!net?.available){$('create').disabled=true;err.textContent='ห้องออนไลน์ยังไม่พร้อม เปิดเกมผ่านลิงก์เว็บ';return}
 try{const room=JSON.parse(localStorage.getItem(key));if(room?.code&&room.hostToken){welcome.hidden=true;connect(room)}}catch{}

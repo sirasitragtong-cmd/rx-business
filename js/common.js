@@ -31,6 +31,7 @@ function hud(parent,{day,days,cash,satisfaction,ethics}){
  return bar
 }
 function steps(parent,now){
+ // อยู่ในแถบสถานะเดียวกัน
  const list=el(parent,'ol',null,'steps')
  ;[['ic_sun','เช้า','เตรียมร้าน'],['ic_noon','กลางวัน','ขายของ'],['ic_moon','เย็น','ดูบัญชี']].forEach(([pic,text,what],i)=>{
   const li=el(list,'li',null,i<now?'done':'')
@@ -147,7 +148,7 @@ function line(parent,label,value,cls=''){
 }
 // สรุปบัญชีของหนึ่งวัน
 function report(parent,r,{lesson,quote}={}){
- const grid=el(parent,'div',null,'grid'),left=el(grid,'section',null,'panel stack'),right=el(grid,'section',null,'panel stack')
+ const grid=el(parent,'div',null,'cols'),left=el(grid,'section',null,'panel stack'),mid=el(grid,'section',null,'panel stack'),right=el(grid,'section',null,'panel stack')
  const top=el(left,'div');top.id='net'
  el(top,'h2',r.net<0?'วันนี้ขาดทุน':'วันนี้ได้กำไร')
  el(top,'div',signed(Math.round(r.net)),'big '+(r.net<0?'down':'up'))
@@ -155,7 +156,8 @@ function report(parent,r,{lesson,quote}={}){
  for(const [label,value,bad] of [['ยอดขาย',baht(Math.round(r.sales))],['ของขาด',fmt(r.missing)+' ชิ้น',r.missing],['ทิ้งของหมดอายุ',baht(Math.round(r.expired)),r.expired]]){
   const t=el(tiles,'div',null,bad?'bad':'');el(t,'small',label);el(t,'b',value)
  }
- const book=el(left,'div');book.id='book'
+ el(mid,'h3','บัญชีของวันนี้')
+ const book=el(mid,'div');book.id='book'
  const out=(k,v)=>{if(v)line(book,k,baht(-v))}
  line(book,'ยอดขาย',baht(r.sales))
  out('ต้นทุนของที่ขายได้',r.cost)
@@ -166,15 +168,15 @@ function report(parent,r,{lesson,quote}={}){
  if(r.adjustment)line(book,'ผลจากเหตุการณ์',signed(r.adjustment))
  out('ดอกเบี้ย',r.interest)
  line(book,'กำไรสุทธิ',signed(r.net),'total')
- const cash=el(left,'div')
+ const cash=el(mid,'div')
  line(cash,'จ่ายค่าของเข้าร้าน',baht(-r.spent))
  line(cash,'เงินสดเย็นนี้',baht(r.cash))
  if(quote){
-  const q=el(right,'div',null,'row');q.style.justifyContent='start'
+  const q=el(left,'div',null,'row');q.style.justifyContent='start'
   icon(q,quote.sprite);el(q,'p','“'+quote.text+'”')
  }
- if(r.feedback)note(right,'ic_noon',r.feedback,r.lesson)
- if(lesson)note(right,'ic_bulb',lesson.title,lesson.text).id='lesson'
+ if(r.feedback)note(left,'ic_noon',r.feedback,r.lesson)
+ if(lesson)note(left,'ic_bulb',lesson.title,lesson.text).id='lesson'
  const box=el(right,'div');box.id='sold'
  el(box,'h3','ขายได้เท่าไร')
  const table=el(box,'table'),head=el(el(table,'thead'),'tr'),body=el(table,'tbody')
@@ -185,7 +187,6 @@ function report(parent,r,{lesson,quote}={}){
   if(v.expired)el(th,'div','ทิ้ง '+v.expired+' เพราะหมดอายุ','small down')
   el(tr,'td',fmt(v.demand));el(tr,'td',fmt(v.sold));el(tr,'td',lack?fmt(lack):'0',lack?'warn':'soft')
  }
- return {left,right}
 }
 function scores(parent,q){
  for(const [label,v,max] of [['กำไร',q.business,750],['ความพอใจลูกค้า',q.service,250],['จริยธรรม',q.ethics,250]]){

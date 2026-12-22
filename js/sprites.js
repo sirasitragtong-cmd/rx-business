@@ -1,9 +1,9 @@
 ﻿(function(){
 "use strict";
 const palette={k:"#352d42",b:"#584055",d:"#995454",r:"#e86353",p:"#ff9982",s:"#ffc490",y:"#ffbd42",l:"#ffe48a",w:"#fff9de",a:"#c3e5dc",t:"#67c9ae",g:"#22867b",h:"#175363",u:"#619bc5",n:"#43578a",v:"#a77cbe",m:"#b47a58",o:"#e79e62",i:"#91a4b5"};
-const names="prod_pain prod_allergy prod_cold prod_stomach prod_vitamin prod_wound prod_mask prod_skincare cust_student cust_office cust_elder cust_parent cust_tourist pharmacist shop_bg counter shelf ev_flu ev_competitor ev_expiry ev_ethics ev_supplier ev_review ev_power ev_community ic_cash ic_heart ic_ethics ic_box ic_trophy ic_day ic_cart ic_tag ic_clock ic_team ic_warn ic_bulb ic_book ic_door ic_flag ic_sun ic_noon ic_moon ic_coach".split(" ");
+const names="prod_pain prod_allergy prod_cold prod_stomach prod_vitamin prod_wound prod_mask prod_skincare cust_student cust_office cust_elder cust_parent cust_tourist pharmacist bg_door bg_sign bg_lamp bg_plant bg_rug counter shelf ev_flu ev_competitor ev_expiry ev_ethics ev_supplier ev_review ev_power ev_community ic_cash ic_heart ic_ethics ic_box ic_trophy ic_day ic_cart ic_tag ic_clock ic_team ic_warn ic_bulb ic_book ic_door ic_flag ic_sun ic_noon ic_moon ic_coach".split(" ");
 function size(name){
- const [w,h]=name==="ic_coach"?[24,24]:name==="shop_bg"?[160,90]:name==="counter"?[56,21]:name==="shelf"?[36,42]:names.includes(name)&&name.startsWith("ev_")?[32,32]:names.includes(name)&&(name.startsWith("cust_")||name==="pharmacist")?[16,24]:[16,16];
+ const [w,h]=name==="ic_coach"?[24,24]:name.startsWith("bg_")?{bg_door:[57,56],bg_sign:[51,22],bg_lamp:[11,10],bg_plant:[10,23],bg_rug:[40,9]}[name]||[16,16]:name==="counter"?[56,21]:name==="shelf"?[36,42]:names.includes(name)&&name.startsWith("ev_")?[32,32]:names.includes(name)&&(name.startsWith("cust_")||name==="pharmacist")?[16,24]:[16,16];
  return {w,h,width:w,height:h};
 }
 function draw(ctx,name,x=0,y=0,scale=1,frame=0){
@@ -119,19 +119,20 @@ function draw(ctx,name,x=0,y=0,scale=1,frame=0){
  case "ic_day":sun(1,1);break;
  case "ic_cash":B(2,5,14,10,"g");B(0,2,15,10,"t");B(5,3,5,8,"l","g");R(2,6,2,2,"g");R(11,6,2,2,"g");break;
  case "ic_trophy":B(0,3,16,6,"y");R(2,5,12,2,"w");B(6,8,4,6,"o");B(3,1,10,8,"y");R(4,8,8,2,"k");R(5,8,6,1,"o");R(5,2,2,5,"l");B(3,12,10,4,"m");R(6,13,4,2,"y");break;
- case "shop_bg":
- R(0,0,160,90,"w");R(0,0,160,9,"s");R(0,9,160,2,"m");R(0,49,160,10,"t");R(0,57,160,3,"h");
- for(let j=0;j<3;j++)for(let i=0;i<10;i++){R(i*16,60+j*10,16,10,(i+j)%2?"a":"w");R(i*16,60+j*10,16,1,"i")}
+ case "bg_door":
+ x-=scale;y-=5*scale;
  B(5,12,48,49,"h");R(7,14,44,45,"a");R(7,14,44,17,"u");
  for(let i=0;i<6;i++){R(7+i*7,36-i%3*3,8,21,"g");R(7+i*7,39-i%3*3,8,17,"t")}
  R(7,48,44,11,"s");R(27,15,3,44,"h");R(7,28,44,2,"h");B(22,35,4,10,"h");B(31,35,4,10,"h");
- for(let i=0;i<8;i++){let X=1+i*7;R(X,5,7,10,i%2?"w":"r");R(X+1,15,6,2,i%2?"s":"d")}
+ for(let i=0;i<8;i++){let X=1+i*7;R(X,5,7,10,i%2?"w":"r");R(X+1,15,6,2,i%2?"s":"d")}break;
+ case "bg_sign":
+ x-=62*scale;y-=13*scale;
  B(62,14,21,21,"g");cross(65,17,"w",5);
  // Thai sign: ยา
- B(86,13,27,18,"w","m");P(90,17,".gggg..gg..ggggg./gg..g..gg.ggggggg/.gggg..gg.gg...gg/..gg...gg......gg/.gggg..gg......gg/gg.....gg......gg/gg.....gg......gg/ggggggggg......gg/.ggggggg.......gg");
- for(let X of [66,111,139]){R(X,0,1,6,"k");B(X-5,5,11,4,"y");R(X-3,9,7,1,"w")}
- for(let X of [57,152]){R(X,44,2,17,"h");R(X-4,46,4,7,"g");R(X+1,41,4,8,"t");R(X+2,50,4,5,"g");B(X-4,56,9,8,"r");R(X-3,57,7,1,"l")}
- B(8,64,40,9,"r","d");R(11,66,34,1,"l");R(11,70,34,1,"l");break;
+ B(86,13,27,18,"w","m");P(90,17,".gggg..gg..ggggg./gg..g..gg.ggggggg/.gggg..gg.gg...gg/..gg...gg......gg/.gggg..gg......gg/gg.....gg......gg/gg.....gg......gg/ggggggggg......gg/.ggggggg.......gg");break;
+ case "bg_lamp":R(5,0,1,6,"k");B(0,5,11,4,"y");R(2,9,7,1,"w");break;
+ case "bg_plant":R(4,3,2,17,"h");R(0,5,4,7,"g");R(5,0,4,8,"t");R(6,9,4,5,"g");B(0,15,9,8,"r");R(1,16,7,1,"l");break;
+ case "bg_rug":B(0,0,40,9,"r","d");R(3,2,34,1,"l");R(3,6,34,1,"l");break;
  case "shelf":
  B(0,0,36,42,"m");R(2,2,32,38,"b");
  for(let j=0;j<3;j++){let Y=13+j*13;R(1,Y,34,2,"o");R(1,Y,34,1,"l");

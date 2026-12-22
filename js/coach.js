@@ -36,7 +36,8 @@ window.RX_COACH=function(steps,{onExit,onDone}={}){
   const below=vh-r.bottom,room=h+26
   let left=Math.min(vw-w-12,Math.max(12,r.left+r.width/2-w/2))
   let top=below>=room?r.bottom+16:r.top>=room?r.top-h-16:below>r.top?vh-h-12:12
-  if(below<room&&r.top<room&&vw-r.right>w+24){left=r.right+18;top=Math.min(vh-h-12,Math.max(12,r.top))}
+  const side=vw-r.right>w+24?r.right+18:r.left>w+24?r.left-w-18:0
+  if(below<room&&r.top<room&&side){left=side;top=Math.min(vh-h-12,Math.max(12,r.top))}
   Object.assign(card.style,{left:left+'px',top:Math.max(8,top)+'px'})
  }
  function go(n){
@@ -58,7 +59,8 @@ window.RX_COACH=function(steps,{onExit,onDone}={}){
   if(target){
    const r=target.getBoundingClientRect(),room=innerHeight-card.offsetHeight-44
    const top=r.height<=room?Math.min(innerHeight*.18,room-r.height+16):room-r.height+16
-   if(getComputedStyle(target).position!=='sticky')scrollTo({top:Math.max(0,scrollY+r.top-top),behavior:'instant'})
+   if(getComputedStyle(target).position==='sticky'){if(r.top<0)scrollTo({top:0,behavior:'instant'})}
+   else scrollTo({top:Math.max(0,scrollY+r.top-top),behavior:'instant'})
   }
   card.focus({preventScroll:true})
  }

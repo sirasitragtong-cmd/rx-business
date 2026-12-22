@@ -6,24 +6,6 @@ const U=window.RX_UI,{fmt,baht,el,btn,icon,note,line}=U
 const G=RX_ENGINE.create(D),P=D.products,C=D.config,key='rx.game.1',learned='rx.tutorial.done'
 let s,warning,coach
 function read(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
-function scene(p){
- if(!A)return ()=>{}
- const c=el(p,'canvas',null,'scene')
- c.width=160;c.height=90;c.setAttribute('role','img');c.setAttribute('aria-label','ร้านยาและลูกค้า')
- const ctx=c.getContext('2d')
- function draw(step){
-  const put=(n,x,y)=>A.draw(ctx,n,x,y,1,step%2)
-  put('shop_bg',0,0);put('shelf',118,16)
-  put('pharmacist',75,29);put('counter',55,43)
-  D.customers.slice(0,3).forEach((v,i)=>{
-   const t=step-5*i
-   if(t<0)return
-   const x=21+Math.min(60-19*i,Math.max(0,t-5)*3)
-   put(v.sprite,x,38+Math.min(27,Math.round(t*5.4)))
-  })
- }
- draw(p.classList.contains('sign')?26:0);return draw
-}
 function clear(){
  main.replaceChildren();main.focus();window.scrollTo(0,0)
  warning=el(main,'div',null,'error');warning.role='alert'
@@ -45,10 +27,10 @@ window.RX_LEADERBOARD=window.RX_LEADERBOARD||{
 }
 function home(){
  coach?.stop();coach=null;clear()
- const page=el(main,'div',null,'home'),sign=el(page,'div',null,'sign'),ways=el(page,'nav',null,'ways')
+ const {page,sign,col,spot}=U.stage(main,'home'),ways=el(col,'nav',null,'ways')
  el(sign,'h1','Rx Business')
  el(sign,'p','คุณเป็นเจ้าของร้านยา สั่งของ ตั้งราคา และรับมือเรื่องที่เกิดขึ้นในแต่ละวัน ให้ร้านมีกำไรและลูกค้าไว้ใจ')
- scene(sign)
+ spot()
  ways.setAttribute('aria-label','เลือกวิธีเล่น')
  const old=read(key),going=old?.phase&&old.phase!=='end',fresh=!localStorage.getItem(learned)&&!old?.phase
  function way(pic,title,text,fn,go){
@@ -69,10 +51,12 @@ function home(){
   rooms.forEach(b=>b.disabled=true)
   el(ways,'small','ห้องออนไลน์ยังไม่พร้อม เล่นเดี่ยวได้ตามปกติ')
  }
+ U.world(page,{walk:true,lamps:false})
 }
 function setup(old){
  clear()
- const f=el(main,'form',null,'panel stack narrow')
+ const {page,col,spot}=U.stage(main),f=el(col,'form',null,'panel stack')
+ spot()
  el(f,'h2','เปิดร้านของคุณ')
  function field(label,hint,props){
   const l=el(f,'label',null,'field');el(l,'span',label)
@@ -110,15 +94,16 @@ function setup(old){
   s=G.start({name:name.value.trim(),mode:f.elements.mode.value,days:+f.elements.days.value||+custom.value,room:room.value.trim()||id.slice(-6)})
   s.id=id;render()
  }
+ U.world(page,{people:1})
  if(matchMedia('(hover:hover)').matches)name.focus()
 }
 function render(){
  clear();save()
- const view=el(main,'div',null,'stack')
+ const view=el(main,'div',null,'view')
  if(s.phase!=='end'){
   const bar=U.hud(view,s)
   btn(bar,'เมนู',menu)
-  U.steps(view,{morning:0,event:1,evening:2}[s.phase])
+  U.steps(bar,{morning:0,event:1,evening:2}[s.phase])
  }
  ;({morning,event:showEvent,evening,end})[s.phase](view)
 }
@@ -169,6 +154,7 @@ function morning(view){
  const amount=el(left,'b')
  const go=btn(side,'เปิดร้าน',commit);go.id='open'
  const alert=el(side,'div',null,'warn');alert.role='status'
+ U.world(el(side,'div',null,'mini'),{people:1})
  function update(){
   status.textContent='';s.cart={};let total=0
   for(const r of rows){
@@ -195,23 +181,24 @@ function morning(view){
  }
 }
 function showEvent(view){
- const e=G.event(s),box=el(view,'section',null,'panel stack narrow')
+ const e=G.event(s),{page,col,spot}=U.stage(view),box=el(col,'section',null,'panel stack')
+ spot()
  box.id='event'
  const top=el(box,'div',null,'event');icon(top,e.sprite,3)
  const t=el(top,'div',null,'head');el(t,'h2',e.title);el(t,'p',e.text)
  el(box,'b','คุณจะทำอย่างไร')
  e.choices.forEach((c,i)=>btn(box,c.label,()=>walk(i),'choice'))
+ U.world(page)
 }
 function walk(i){
  G.settle(s,i);clear();save()
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return render()
- const box=el(main,'div',null,'panel stack narrow')
- el(box,'h2','ร้านเปิดแล้ว ลูกค้ากำลังเข้ามา')
- const draw=scene(box)
- let step=0
- const timer=setInterval(()=>{draw(++step);if(step>=26)finish()},78)
- function finish(){clearInterval(timer);render()}
- btn(box,'ดูบัญชีเลย',finish,'alt')
+ const view=el(main,'div',null,'view'),{page,sign,spot}=U.stage(view,'full'),row=el(sign,'div',null,'row')
+ let over=false
+ const finish=()=>{if(!over){over=true;if(page.isConnected)render()}}
+ el(row,'h2','ร้านเปิดแล้ว ลูกค้ากำลังเข้ามา')
+ btn(row,'ดูบัญชีเลย',finish,'alt')
+ spot();U.world(page,{walk:true,lamps:false,done:finish})
 }
 function evening(view){
  const r=s.history.at(-1)
@@ -222,11 +209,11 @@ function evening(view){
  const quotes=customer[r.missing?'outOfStock':high?'priceComplaint':'happy']
  U.report(view,r,{lesson:G.lessonFor(s),quote:{sprite:customer.sprite,text:quotes[s.day%quotes.length]}})
  const last=s.closed||s.day===s.days
- const go=btn(view,last?'ดูผลทั้งเกม':'ไปวันที่ '+(s.day+1),()=>{G.next(s);render()});go.id='next'
+ const go=btn(el(view,'div',null,'dock'),last?'ดูผลทั้งเกม':'ไปวันที่ '+(s.day+1),()=>{G.next(s);render()});go.id='next'
 }
 async function end(view){
  const result=G.score(s),ending=D.endings.find(v=>v.minScore<=result.total)
- const grid=el(view,'div',null,'grid'),box=el(grid,'section',null,'panel stack'),rank=el(grid,'section',null,'panel stack')
+ const grid=el(view,'div',null,'cols'),box=el(grid,'section',null,'panel stack'),cash=el(grid,'section',null,'panel stack'),rank=el(grid,'section',null,'panel stack')
  const top=el(box,'div',null,'event');icon(top,'ic_trophy',5)
  const t=el(top,'div');el(t,'h2',s.closed?'ปิดกิจการก่อนกำหนด':ending.title)
  el(t,'div',fmt(result.total)+' คะแนน','big');el(t,'small','จากเต็ม 1,250')
@@ -239,9 +226,9 @@ async function end(view){
  line(sums,'กำไรรวม',baht(result.profit));line(sums,'เฉลี่ยต่อวัน',baht(result.profit/s.days))
  const how=el(box,'details');el(how,'summary','กำไรรวมคิดอย่างไร')
  line(how,'เงินสด',baht(s.cash));line(how,'มูลค่าของในร้าน',baht(G.value(s)));line(how,'หนี้',baht(-s.debt));line(how,'ทุนตอนเริ่ม',baht(-s.capital))
- el(rank,'h2','เงินสดรายวัน')
+ el(cash,'h2','เงินสดรายวัน')
  const vals=[C.startCash,...s.history.map(r=>r.cash)],lo=Math.min(0,...vals),hi=Math.max(...vals)
- const c=el(rank,'canvas');c.width=420;c.height=144
+ const c=el(cash,'canvas');c.width=420;c.height=144
  c.setAttribute('role','img');c.setAttribute('aria-label','กราฟเงินสด เริ่ม '+baht(vals[0])+' จบ '+baht(vals.at(-1)))
  const ctx=c.getContext('2d'),y=n=>134-124*(n-lo)/(hi-lo)
  ctx.fillStyle='#e6f6ef';ctx.fillRect(0,0,420,144)
@@ -249,15 +236,17 @@ async function end(view){
  ctx.strokeStyle='#17665a';ctx.lineWidth=4
  vals.forEach((v,i)=>ctx.lineTo(6+408*i/(vals.length-1),y(v)))
  ctx.stroke()
- const ends=el(rank,'div',null,'row')
+ const ends=el(cash,'div',null,'row')
  el(ends,'small','เริ่ม '+baht(vals[0]));el(ends,'small','จบ '+baht(vals.at(-1)))
- const details=el(rank,'details')
+ const details=el(cash,'details')
+ details.open=innerWidth>=1180&&vals.length<9
  el(details,'summary','ดูตัวเลขทุกวัน')
  vals.forEach((v,i)=>line(details,i?'วันที่ '+i:'เริ่มเกม',baht(v)))
  el(rank,'h2','อันดับในเครื่องนี้')
  const board=el(rank,'div',null,'rank');el(board,'small','เกม '+s.days+' วัน')
- btn(view,'เล่นอีกครั้ง',()=>setup(s))
- btn(view,'กลับหน้าแรก',home,'alt')
+ const dock=el(view,'div',null,'dock')
+ btn(dock,'กลับหน้าแรก',home,'alt')
+ btn(dock,'เล่นอีกครั้ง',()=>setup(s))
  try{
   await RX_LEADERBOARD.submit({id:s.id,name:s.name,days:s.days,total:result.total})
   const list=await RX_LEADERBOARD.top(s.days,10)
@@ -294,7 +283,8 @@ function graduate(){
  coach=null
  try{localStorage.setItem(learned,'1')}catch{}
  clear()
- const box=el(main,'section',null,'panel stack narrow')
+ const {page,col,spot}=U.stage(main),box=el(col,'section',null,'panel stack')
+ spot()
  const top=el(box,'div',null,'event');icon(top,'ic_trophy',5)
  const t=el(top,'div');el(t,'h2','จบบทฝึกแล้ว');el(t,'p','จำสี่ข้อนี้ไว้ก็เล่นได้เลย')
  note(box,'ic_cart','สั่งให้พอขาย','น้อยไปของขาด มากไปเงินจมและเสี่ยงหมดอายุ')
@@ -304,6 +294,7 @@ function graduate(){
  btn(box,'เล่นเดี่ยว',()=>setup(read(key)))
  btn(box,'เข้าห้องแข่ง',()=>{location.href='room.html'},'alt').disabled=!window.RX_NET?.available
  btn(box,'กลับหน้าแรก',home,'link')
+ U.world(page)
 }
 if(location.hash==='#tutorial'){history.replaceState(null,'',location.pathname);tutorial()}
 else home()

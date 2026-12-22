@@ -2,8 +2,18 @@
 .nums li:before,.no{font:700 18px/32px var(--head);width:32px;height:32px;background:var(--ink);color:#fff;text-align:center;flex:none}
 .nums li:before{counter-increment:n;content:counter(n)}
 .title{display:flex;gap:12px;align-items:center}
-.right{display:grid;gap:16px;position:sticky;top:68px;grid-template-columns:minmax(0,1fr)}
-.right .side{position:static;order:-1}
+.view{--hud:0px}
+.right{display:grid;position:sticky;top:var(--top);align-self:start;grid-template-columns:minmax(0,1fr)}
+.right .side{order:-1;border-bottom:var(--line)}
+.right .panel{background:none}
+.layout{border:0}
+.layout>.stack{gap:0;border-right:var(--line);align-content:start}
+.layout>.stack>*+*{border-top:var(--line)}
+@media(min-width:1400px){
+.layout>.stack{grid-template-columns:repeat(2,minmax(0,1fr))}
+.layout>.stack>:nth-child(2){border-top:0;border-left:var(--line)}
+.layout>.stack>:nth-child(3){grid-column:1/-1}
+}
 .invite{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:center}
 .qr{width:100%;display:block;border:var(--line)}
 .code{font:700 clamp(44px,7vw,72px)/1.1 var(--head);letter-spacing:.08em;display:block;white-space:nowrap}
@@ -58,8 +68,10 @@ dialog.wide{width:min(900px,calc(100vw - 24px))}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 @media(max-width:959px){
 .layout{display:grid;grid-template-columns:minmax(0,1fr)}
+.layout>.stack{border-right:0}
+.right .panel{border-top:var(--line)}
 .right{display:contents}
-.right .side{position:sticky;order:9;margin-top:0}
+.right .side{order:9;border-bottom:0}
 .keys{grid-column:1/3;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .side .keys button{width:100%;padding-inline:4px;margin-bottom:0}
 }
