@@ -117,17 +117,6 @@ function item(parent,p,{lots,day,prev,cost}){
  }
  return {p,row,order,price,update,qty,need,cost}
 }
-// คำนวณจำนวนที่ควรเติมให้พอขายหนึ่งวันโดยไม่เกินงบ
-function fill(rows,budget){
- let count=0,short=false
- budget=Math.max(0,budget)
- const values=rows.map(r=>{
-  const want=Math.max(0,r.need-r.qty),n=Math.min(want,Math.floor(budget/r.cost))
-  budget-=n*r.cost;count+=n;short||=n<want
-  return n
- })
- return {values,text:short?'เงินเติมได้บางส่วน ดูรายการที่ยังขาด':count?'เติมให้แล้ว '+fmt(count)+' ชิ้น แก้จำนวนได้':'ของในร้านพอขายอยู่แล้ว'}
-}
 function tabs(parent,list,names,onPick){
  const bar=el(parent,'div',null,'tabs'),keys={}
  function pick(id){
@@ -216,5 +205,5 @@ function help(online){
  d.onclick=e=>{if(e.target===d)d.close()}
  d.showModal()
 }
-window.RX_UI={fmt,baht,signed,el,btn,icon,hud,steps,note,stepper,item,fill,tabs,line,report,scores,help}
+window.RX_UI={fmt,baht,signed,el,btn,icon,hud,steps,note,stepper,item,tabs,line,report,scores,help}
 })()

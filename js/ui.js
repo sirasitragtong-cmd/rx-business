@@ -124,21 +124,12 @@ function menu(){
 function morning(view){
  const fixed=C.rentPerDay+C.wagePerDay,prev=s.history.at(-1)
  const page=el(view,'div',null,'layout'),box=el(page,'section',null,'panel stack'),side=el(page,'aside',null,'side')
- const head=el(box,'div',null,'row'),title=el(head,'h2')
- const auto=btn(head,'เติมให้พอขาย',()=>{
-  const {values,text}=U.fill(rows,s.cash-fixed)
-  rows.forEach((r,i)=>r.order.value=values[i])
-  update();status.textContent=text
- },'alt')
- auto.id='fill'
- const status=el(box,'p',null,'small up');status.role='status'
+ const title=el(box,'h2')
  const list=el(document.createDocumentFragment(),'div',null,'items')
  const tab=U.tabs(box,list,[['order','ic_cart','สั่งของ'],['price','ic_tag','ตั้งราคา']],id=>{
   title.textContent=id==='order'?'วันนี้จะสั่งอะไรเพิ่ม':'วันนี้จะขายราคาเท่าไร'
-  auto.hidden=id!=='order'
-  status.textContent=''
  })
- status.before(tab.bar);box.append(list)
+ box.append(list)
  const rows=P.map(p=>U.item(list,p,{lots:s.lots[p.id],day:s.day,prev:prev?.rows.find(v=>v.id===p.id),cost:G.unitCost(s,p)}))
  for(const r of rows){
   r.order.value=s.cart?.[r.p.id]?.n??0
@@ -156,7 +147,7 @@ function morning(view){
  const alert=el(side,'div',null,'warn');alert.role='status'
  U.world(el(side,'div',null,'mini'),{people:1})
  function update(){
-  status.textContent='';s.cart={};let total=0
+  s.cart={};let total=0
   for(const r of rows){
    s.cart[r.p.id]={n:+r.order.value,price:+r.price.value}
    total+=r.order.value*r.cost;r.update()
@@ -266,7 +257,7 @@ function tutorial(){
   {title:'มาลองเปิดร้านกัน',text:'บทฝึกนี้ให้คุณบริหารร้านจริง 1 วัน กดตามกรอบสีเหลืองไปทีละขั้น เกมที่เล่นค้างไว้จะไม่เปลี่ยน',button:'เริ่มฝึก'},
   {at:'.hud',title:'สามอย่างที่ต้องดูแล',text:'เงินสดใช้ซื้อของและจ่ายค่าเช่า ลูกค้าพอใจมากจะซื้อมากขึ้น ส่วนจริยธรรมขึ้นลงตามการตัดสินใจของคุณ'},
   {at:'[data-id=mask]',title:'หน้ากากใกล้หมด',text:'ในร้านมี 3 แพ็ก แต่ขายวันละราว 11 ถ้าของขาด ลูกค้าจะกลับไปมือเปล่า',task:'กด + จนป้ายขึ้นว่า "พอขาย" กดค้างไว้ก็ได้',done:()=>cart('mask')?.n>=8,pause:700},
-  {at:'#fill',title:'เติมที่เหลือในครั้งเดียว',text:'ปุ่มนี้เติมทุกอย่างให้พอขายหนึ่งวัน โดยกันค่าเช่าและค่าแรงไว้ให้ แล้วคุณค่อยแก้จำนวนเอง',task:'กด "เติมให้พอขาย"',done:()=>cart('wound')?.n>=3,pause:500},
+  {at:'[data-id=wound]',title:'ชุดทำแผลก็ไม่พอ',text:'เหลือ 1 ชุด แต่ขายวันละราว 4 ทุกเช้าให้ไล่ดูป้าย "ขาดอีก" ทีละอย่าง แล้วตัดสินใจเองว่าจะสั่งเท่าไร',task:'กด + จนป้ายขึ้นว่า "พอขาย"',done:()=>cart('wound')?.n>=3,pause:700},
   {at:'[data-id=vitamin]',title:'ดูวันหมดอายุด้วย',text:'วิตามินมี 11 ขวด ขายวันละราว 3 และหมดอายุเย็นวันที่ 3 น่าจะขายไม่ทัน ของที่เหลือต้องทิ้งเต็มราคาทุน แบบนี้อย่าเพิ่งสั่งเพิ่ม'},
   {at:'.tabs',title:'ต่อไปตั้งราคา',text:'การสั่งของกับการตั้งราคาอยู่คนละแท็บ',task:'กดแท็บ "ตั้งราคา"',done:()=>q('.items')?.dataset.tab==='price'},
   {at:'[data-id=pain]',title:'ลองขึ้นราคายาแก้ปวด',text:'ทุนกล่องละ ฿18 ราคากลาง ฿30 ดูตัวเลขกำไรที่เปลี่ยนไปด้วย',task:'กด + ให้ราคาเป็น 32 บาท',done:()=>cart('pain')?.price>=32,pause:900},

@@ -8,7 +8,7 @@ const roles={order:'สั่งของ',price:'ตั้งราคา',even
 const paces={fast:['เร็ว',{planSec:60,eventSec:20,resultSec:20}],normal:['ปกติ',{planSec:120,eventSec:30,resultSec:30}],slow:['สบาย',{planSec:240,eventSec:60,resultSec:60}]}
 const reveals={announce:['บอกเลย','ผู้เล่นรู้ตั้งแต่เช้าว่าวันนี้เกิดอะไร'],hint:['ใบ้เป็นข่าว','ผู้เล่นเห็นแค่ข่าวลือ ต้องเดาเอง'],surprise:['เซอร์ไพรส์','ผู้เล่นรู้หลังส่งแผนแล้ว']}
 let s,conn,online=false,deadline=0,held=false,late=false,stamp='',ui={}
-let open=false,day=1,reveal={},saving=null,query='',tab='shops',edits={},editTimer
+let big,open=false,day=1,reveal={},saving=null,query='',tab='shops',edits={},editTimer
 
 // ส่งข้อความเว้นจังหวะ ไม่ให้เกินที่เซิร์ฟเวอร์รับได้
 const queue=[];let pump
@@ -297,6 +297,46 @@ function people(force){
  ui.people.replaceChildren(frag)
 }
 
+// จอใหญ่สำหรับฉาย: มีแค่เวลากับอันดับ
+const rest=[...document.querySelectorAll('header,main,footer')]
+function showBig(){
+ const d=el(document.body,'section',null,'show')
+ d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','จอเวลาและอันดับ')
+ const at=el(d,'div',null,'when')
+ big={d,at,label:el(at,'p'),phase:el(at,'h2'),time:el(at,'div',null,'time'),say:el(at,'p'),rank:el(d,'div',null,'places')}
+ btn(d,'ย่อกลับ',hideBig,'alt')
+ for(const x of rest)x.inert=true
+ big.rank.tabIndex=0;big.rank.focus()
+ document.documentElement.requestFullscreen?.().catch(()=>{})
+ update()
+}
+function hideBig(){
+ if(!big)return
+ big.d.remove();big=null
+ for(const x of rest)x.inert=false
+ if(document.fullscreenElement)document.exitFullscreen()
+ $('big')?.focus()
+}
+addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)hideBig()})
+addEventListener('keydown',e=>{if(e.key==='Escape')hideBig()})
+function drawBig(){
+ const end=s.phase==='finished',hide=s.settings.boardVisible==='end'&&!end,early=s.round===1&&['plan','event'].includes(s.phase)
+ big.label.textContent=end?'ห้อง '+s.code:'วันที่ '+s.round+' จาก '+s.settings.rounds
+ big.phase.textContent=phases[s.phase];big.time.hidden=end;big.d.classList.toggle('end',end)
+ big.say.textContent=!online?'เน็ตหลุด กำลังต่อใหม่':s.paused?'หยุดเวลาอยู่':''
+ const all=hide||early?[]:ranked(),list=all.slice(0,30),next=JSON.stringify([hide,early,all.length,list.map(x=>[x.id,x.name,x.total,x.closed])])
+ if(next===big.stamp)return
+ big.stamp=next
+ const cols=list.length>20?3:list.length>10?2:1
+ big.d.classList.toggle('many',cols>1);big.d.classList.toggle('none',!list.length)
+ big.d.style.setProperty('--cols',cols);big.d.style.setProperty('--rows',Math.max(5,Math.ceil(list.length/cols)))
+ big.rank.replaceChildren()
+ if(!list.length){el(big.rank,'p',hide?'อันดับจะเปิดตอนจบเกม':'อันดับแรกจะขึ้นหลังจบวันที่ 1');return}
+ const ol=el(big.rank,'ol')
+ for(const x of list){const r=el(ol,'li');el(r,'span',x.rank);el(r,'b',x.name+(x.closed?' (ปิดร้าน)':''));el(r,'strong',fmt(x.total))}
+ if(all.length>list.length)el(big.rank,'p','แสดง 30 อันดับแรก จาก '+all.length+' ร้าน')
+}
+
 // แต่ละช่วงของหน้าจอ
 function lobby(){
  const page=el(stage,'div',null,'layout'),main=el(page,'div',null,'stack'),right=el(page,'div',null,'right')
@@ -316,6 +356,7 @@ function playing(){
  el(b,'p','วันที่ '+s.round+' จาก '+s.settings.rounds);el(b,'h2',phases[s.phase]);ui.time=el(b,'div',null,'time')
  ui.sent=el(b,'p')
  if(s.phase!=='result')ui.meter=el(el(b,'div',null,'meter'),'i')
+ btn(b,'ขยายเวลาและอันดับขึ้นจอ',showBig,'alt').id='big'
  crowd(main);secret(main)
  const dock=el(right,'aside',null,'side');el(dock,'h3','คุมเกม','wide')
  const keys=el(dock,'div',null,'keys')
@@ -337,6 +378,7 @@ function finished(){
  const p=el(box,'div',null,'podium')
  for(const x of top){const d=el(p,'div');if(x.rank===1)icon(d,'ic_trophy',4);el(d,'b',x.name);el(d,'span',fmt(x.total)+' คะแนน','small');el(d,'strong',x.rank)}
  const two=el(box,'div',null,'two')
+ btn(two,'ขยายอันดับขึ้นจอ',showBig,'alt').id='big'
  btn(two,'ดาวน์โหลดผล (Excel)',csv,'alt')
  btn(two,'สร้างห้องใหม่',()=>ask('สร้างห้องใหม่?','หน้านี้จะเปลี่ยนไปห้องใหม่ ดาวน์โหลดผลก่อนถ้าอยากเก็บไว้','สร้างห้องใหม่',create)).id='again'
  tab='shops';crowd(page)
@@ -356,7 +398,7 @@ function tick(){
   left=Math.max(0,Math.ceil((s.paused?s.remainingMs:deadline-performance.now())/1000))
   const t=Math.floor(left/60)+':'+String(left%60).padStart(2,'0')
   el(at,'span',s.paused?'หยุดเวลา':'วันที่ '+s.round);el(at,'b',t)
-  part=Math.min(1,left/s.settings[s.phase+'Sec']);if(ui.time)ui.time.textContent=t
+  part=Math.min(1,left/s.settings[s.phase+'Sec']);if(ui.time)ui.time.textContent=t;if(big)big.time.textContent=t
  }else if(s)el(at,'span',phases[s.phase])
  document.body.classList.toggle('hurry',!!timed&&!s.paused&&left<=10&&s.phase!=='result')
  $('time').style.width=part*100+'%'
@@ -401,13 +443,14 @@ function update(){
   ui.on.textContent=s.counts.online+' จาก '+s.counts.players+' คน'
  }
  if(!held)people();else late=true
+ if(big)drawBig()
  tick()
 }
 addEventListener('pointerdown',()=>held=true,true)
 for(const t of ['pointerup','pointercancel'])addEventListener(t,()=>setTimeout(()=>{held=false;if(late&&s){late=false;render(s)}},0),true)
 
 function connect({code,hostToken}){
- conn?.close();s=null;stamp='';open=false;edits={};saving=null;queue.length=0;reveal={};query='';stage.replaceChildren();ui={}
+ conn?.close();hideBig();s=null;stamp='';open=false;edits={};saving=null;queue.length=0;reveal={};query='';stage.replaceChildren();ui={}
  conn=net.connect({code,as:'host',token:hostToken,onState:render,
   onStatus:v=>{online=v==='online';$('status').textContent=online?'':s?'เน็ตหลุด กำลังต่อใหม่':v==='connecting'?'กำลังเชื่อมต่อ':'';update()},
   onError:e=>{

@@ -189,31 +189,23 @@ function plan(view){
  const s=state.shop.engineState,k=state.settings,c=state.condition,prev=state.shop.report
  const fixed=Math.round(k.rentPerDay*(c?.rentMult||1)+k.wagePerDay*(c?.wageMult||1))
  const page=el(view,'div',null,'layout'),box=el(page,'section',null,'panel stack')
- const head=el(box,'div',null,'row'),title=el(head,'h2')
- const auto=btn(head,'เติมให้พอขาย',()=>{
-  const {values,text}=U.fill(rows,s.cash-fixed)
-  rows.forEach((r,i)=>r.order.value=values[i])
-  edit(Object.fromEntries(rows.map((r,i)=>['orders.'+r.p.id,values[i]])))
-  status.textContent=text
- },'alt')
- auto.id='fill'
- const status=el(box,'p',null,'small up');status.role='status'
+ const title=el(box,'h2')
  const list=el(document.createDocumentFragment(),'div',null,'items')
  tab=U.tabs(box,list,[['order',pics.order,roles.order],['price',pics.price,roles.price]],id=>{
   title.textContent=id==='order'?'วันนี้จะสั่งอะไรเพิ่ม':'วันนี้จะขายราคาเท่าไร'
-  status.textContent='';sync()
+  sync()
  })
  for(const r of ['order','price'])el(tab.keys[r],'b','','ok')
  const keeper=el(box,'p',null,'small soft')
- status.before(tab.bar,keeper);box.append(list)
+ box.append(list)
  rows=P.map(p=>U.item(list,p,{lots:s.lots[p.id],day:s.day,prev:prev?.rows.find(v=>v.id===p.id),cost:state.costs[p.id]}))
  for(const r of rows)for(const f of ['order','price']){
   const i=r[f],key=f+'s.'+r.p.id
-  i.addEventListener('input',()=>{status.textContent='';if(i.validity.valid)edit({[key]:+i.value});else r.update()})
+  i.addEventListener('input',()=>{if(i.validity.valid)edit({[key]:+i.value});else r.update()})
   i.onblur=()=>{if(!i.validity.valid&&state?.phase==='plan'){i.value=value(key);r.update()}}
  }
  dock=side(page);U.world(el(dock.box,'div',null,'mini'),{people:1})
- Object.assign(dock,{auto,keeper,fixed,list})
+ Object.assign(dock,{keeper,fixed,list})
  tab.pick(can('order')||!can('price')?'order':'price')
 }
 function side(page){
@@ -260,7 +252,6 @@ function sync(){
   dock.spend.textContent=baht(-cost);dock.fixedLine.textContent=baht(-dock.fixed)
   for(const r of relevant){const b=tab.keys[r];b.querySelector('.ok').textContent=done(r)?'✓':'';b.title=done(r)?'ส่งแล้ว':''}
   const now=dock.list.dataset.tab,who=lead(now)
-  dock.auto.hidden=now!=='order'||!can('order');dock.auto.disabled=paused
   dock.keeper.textContent=!group?'':state.me.roles.includes(now)?'หน้าที่ของคุณ':who.length?who.map(q=>q.name).join(', ')+' ดูแลส่วนนี้ คุณดูได้แต่แก้ไม่ได้':'ยังไม่มีคนดูแลส่วนนี้ คุณช่วยได้'
   dock.keeper.hidden=!group
  }else dock.pick.textContent=pick<0?'ยังไม่ได้เลือก':state.event.choices[pick]?.label||''
