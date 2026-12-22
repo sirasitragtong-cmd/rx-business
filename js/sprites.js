@@ -1,9 +1,9 @@
 ﻿(function(){
 "use strict";
 const palette={k:"#352d42",b:"#584055",d:"#995454",r:"#e86353",p:"#ff9982",s:"#ffc490",y:"#ffbd42",l:"#ffe48a",w:"#fff9de",a:"#c3e5dc",t:"#67c9ae",g:"#22867b",h:"#175363",u:"#619bc5",n:"#43578a",v:"#a77cbe",m:"#b47a58",o:"#e79e62",i:"#91a4b5"};
-const names="prod_pain prod_allergy prod_cold prod_stomach prod_vitamin prod_wound prod_mask prod_skincare cust_student cust_office cust_elder cust_parent cust_tourist pharmacist shop_bg counter shelf ev_flu ev_competitor ev_expiry ev_ethics ev_supplier ev_review ev_power ev_community ic_cash ic_heart ic_ethics ic_box ic_trophy ic_day".split(" ");
+const names="prod_pain prod_allergy prod_cold prod_stomach prod_vitamin prod_wound prod_mask prod_skincare cust_student cust_office cust_elder cust_parent cust_tourist pharmacist shop_bg counter shelf ev_flu ev_competitor ev_expiry ev_ethics ev_supplier ev_review ev_power ev_community ic_cash ic_heart ic_ethics ic_box ic_trophy ic_day ic_cart ic_tag ic_clock ic_team ic_warn ic_bulb ic_book ic_door ic_flag ic_sun ic_noon ic_moon ic_coach".split(" ");
 function size(name){
- const [w,h]=name==="shop_bg"?[160,90]:name==="counter"?[56,21]:name==="shelf"?[36,42]:names.includes(name)&&name.startsWith("ev_")?[32,32]:names.includes(name)&&(name.startsWith("cust_")||name==="pharmacist")?[16,24]:[16,16];
+ const [w,h]=name==="ic_coach"?[24,24]:name==="shop_bg"?[160,90]:name==="counter"?[56,21]:name==="shelf"?[36,42]:names.includes(name)&&name.startsWith("ev_")?[32,32]:names.includes(name)&&(name.startsWith("cust_")||name==="pharmacist")?[16,24]:[16,16];
  return {w,h,width:w,height:h};
 }
 function draw(ctx,name,x=0,y=0,scale=1,frame=0){
@@ -53,6 +53,52 @@ function draw(ctx,name,x=0,y=0,scale=1,frame=0){
  }
  if(name.startsWith("cust_")||name==="pharmacist")return person();
  switch(name){
+ case "ic_cart":
+ P(0,1,"kkkk/.yyk/.kkk/..kkkkkkkkkkkkkk/..ktwwtwwtwwtttk/..kttgtttgtttgk/...ktgtttgtttgk/...kggggggggggk/...kkkkkkkkkkk/...k........../...kkkkkkkkkkk/....kk.....kk/...kakk...kakk/....kk.....kk");break;
+ case "ic_tag":
+ P(1,1,"......kkkkkkkk/.....klyyyyyyk/....klyyyykkyk/...klyyyykwwkk/..klyyyyykwwkk/.klyyyyyyykkyk/klyykyyyyyyyok/kyykykyyyyook./kykykykyyook../.kykykyyook.../..kykyyook..../...kyyook...../....kook....../.....kk.......");break;
+ case "ic_clock":
+ P(1,1,"....kkkkkk../..kkttttttkk/.ktgwwwwwwgtk/.kgwwwkkwwwgk/ktwwwwkkwwwwtk/ktwwwwkkwwwwtk/ktwwwwkkwwwwtk/ktwwwwwkkwwwtk/ktwwwwwwkkwwtk/ktwwwwwwwkwwtk/.kgwwwwwwwwgk/.ktgaaaaaagtk/..kkggggggkk/....kkkkkk");break;
+ case "ic_team":
+ for(const X of [6,0]){
+ const Y=X?1:3;B(X,Y+6,10,6,X?"u":"t");B(X+1,Y+1,8,7,"s");
+ R(X+2,Y,6,2,"k");R(X+2,Y+1,6,2,X?"m":"b");R(X+3,Y+4,1,2,"k");R(X+6,Y+4,1,2,"k");R(X+4,Y+8,2,2,"w")
+ }break;
+ case "ic_warn":
+ for(let j=0;j<8;j++)R(7-j,1+j*2,2+j*2,j===7?1:2,"k");
+ for(let j=0;j<6;j++)R(7-j,3+j*2,2+j*2,2,"y");
+ R(3,13,10,1,"y");R(7,6,2,4,"k");R(7,11,2,2,"k");break;
+ case "ic_bulb":
+ P(0,0,".......kk......./..k...kyyk...k../...k.kkkkkk.k.../....klllyyyk..../...klwwyyyyyk.../...klwyyyyyyyk.../kk.klykyykyyk.kk/...kyyykkyyyk.../....kyykkyyk..../.kk..kyooyk..kk./.....kkkkkk...../.....kaaaak...../.....khhhhk...../.....kaaaak...../......kkkk......");break;
+ case "ic_book":
+ P(0,2,".kkkkkk..kkkkkk./kwwwwwwkkwwwwwwk/kwwwwwwkkwwwwwwk/kwiiiiwkkwiiiiwk/kwwwwwwkkwwwwwwk/kwiiiiwkkwiiiiwk/kwwwwwwkkwwwwwwk/kwiiwwwkkwwrrwwk/kwwwwwwkkwwrrwwk/kaaaaaakkaarraak/kggggggkkggrrggk/kkkkkkkkkkkrrkkk/...........r.r..");break;
+ case "ic_door":
+ B(5,1,10,14,"t");B(7,3,6,12,"h");R(11,4,1,9,"g");R(10,8,1,2,"l");R(3,14,13,1,"k");
+ P(0,4,".....k/.....kk/kkkkkyyk/kyyyyyyyk/kyyyyyyyk/kkkkkyyk/.....kk/.....k");break;
+ case "ic_flag":
+ B(2,1,3,14,"m");R(0,14,8,1,"k");
+ P(4,1,"kkkkkk/krrrrrkkkkkk/krllrrdddddk/krllrrrrrrk/krrrrrrrrk/krrrrrrrrrk/kkkkkkrrrrrk/......kkkkkk");break;
+ case "ic_sun":
+ P(0,1,".......kk......./..kk...kk...kk../...kk......kk.../......kkkk....../....kklllykk..../...kllyyyyyyk.../kk.klyyyyyyyk.kk/...kyyyyyyyyk.../..kkyyyyyyyykk../kkkkkkkkkkkkkkkk/..oooooooooooo../.....kkkkkk.....");break;
+ case "ic_noon":
+ B(2,5,12,10,"s");B(5,9,6,6,"g");R(6,10,2,3,"t");B(0,2,16,6,"r");
+ for(let X=1;X<15;X+=3){R(X,3,2,4,"w");R(X,6,2,1,"a")}R(1,1,14,1,"k");break;
+ case "ic_moon":
+ P(1,1,".....kkkk/....klwk/..kkllk...k/.klllyk..kyk/.klyyyk...k/klyyyyk/klyyyyyk/klyyyyyykk/klyyyyyyyykkkk/kyyyyyyyyyyyok/.kyyyyyyyyook/.koyyyyyyoook/..kkooooookk/....kkkkkk");break;
+ case "ic_coach":
+ // The pharmacist's side bun, mint collar and white coat.
+ B(1,6,7,8,"b");B(3,4,6,12,"k");B(5,3,16,13,"k");B(7,1,12,5,"k");
+ R(6,2,14,5,"k");R(7,3,6,2,"b");R(13,2,3,1,"b");R(2,7,2,2,"i");
+ B(8,6,14,10,"s");B(9,11,11,7,"s");R(9,9,11,6,"s");
+ R(7,6,5,3,"k");R(12,6,3,1,"k");R(8,10,2,3,"s");
+ for(const X of [12,18]){
+ if(step)R(X-1,11,3,1,"k");
+ else{R(X,9,2,3,"k");R(X,9,1,1,"w")}
+ R(X-1,12,2,1,"p")
+ }
+ R(14,14,3,1,"d");R(13,13,1,1,"d");R(17,13,1,1,"d");
+ B(5,17,17,7,"w");B(3,19,20,5,"a");R(6,18,15,5,"w");
+ P(9,17,"kgsssgk/atgggta/.atgta./..aga../..aga../..aga..");cross(17,19,"g",1);break;
  case "prod_pain":
  B(2,1,12,14,"i");R(3,2,9,11,"a");for(let X of [4,9])for(let Y of [3,7,11])P(X,Y,".hh/hww/hwa");break;
  case "prod_allergy":

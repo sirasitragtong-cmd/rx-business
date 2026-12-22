@@ -2,7 +2,7 @@
  const url=window.RX_SERVER,available=!!url&&location.protocol!=='file:'
  async function createRoom(){
   if(!available)throw Error('ห้องออนไลน์ยังไม่พร้อม')
-  const res=await fetch(url+'/rooms',{method:'POST'})
+  const res=await fetch(url+'/rooms',{method:'POST',signal:AbortSignal.timeout(15000)})
   if(!res.ok)throw Error('สร้างห้องไม่ได้ กรุณาลองใหม่')
   return res.json()
  }

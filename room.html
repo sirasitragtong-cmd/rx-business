@@ -1,26 +1,32 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="th">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ห้องแข่ง • Rx Business</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#252e46">
+<title>ห้องแข่ง | Rx Business</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/room.css">
-<header><a href="index.html">Rx Business</a><span id="status"></span><b id="clock"></b></header>
-<main>
-<div id="error" class="warn" role="alert"></div>
-<form class="box narrow" id="join">
+<link rel="stylesheet" href="css/style.css?v=2">
+<link rel="stylesheet" href="css/room.css?v=2">
+<header class="top">
+<b id="where">Rx Business</b><span id="status" role="status"></span><span id="clock"></span>
+<i id="time"></i>
+</header>
+<main tabindex="-1">
+<div id="error" class="error" role="alert"></div>
+<form class="panel stack narrow" id="join">
 <h2>เข้าห้องแข่ง</h2>
-<label>รหัสห้อง<input id="code" required maxlength="6" minlength="6" autocomplete="off" placeholder="ABC234"></label>
-<label>ชื่อเล่น<input id="nick" required maxlength="20" autocomplete="nickname"></label>
-<button>เข้าห้อง ▶</button>
+<label class="field"><span>รหัสห้อง</span><input id="code" required maxlength="6" minlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234"><small>ตัวอักษรและตัวเลข 6 ตัวจากคนจัด</small></label>
+<label class="field"><span>ชื่อเล่น</span><input id="nick" required maxlength="20" autocomplete="nickname"><small>เพื่อนในห้องจะเห็นชื่อนี้</small></label>
+<button>เข้าห้อง</button>
+<div class="row wrap"><a href="index.html#tutorial" target="_blank">เพิ่งเคยเล่น? ฝึกก่อน 3 นาที</a><a href="index.html">กลับหน้าแรก</a></div>
 </form>
-<section id="stage"></section>
+<section id="stage" class="stack"></section>
 </main>
-<footer>เกมจำลอง • เงินเป็นบาทและเป็นค่าสมมติ • อายุสินค้าย่อเวลาให้สั้นกว่าของจริง</footer>
-<script src="data/content.js"></script>
-<script src="js/sprites.js"></script>
-<script src="js/net-config.js"></script>
-<script src="js/net.js"></script>
-<script src="js/room.js"></script>
+<footer>เกมจำลองเพื่อการศึกษา ราคาและอายุสินค้าเป็นค่าสมมติ ไม่ใช่คำแนะนำการใช้ยา</footer>
+<script src="data/content.js?v=2"></script>
+<script src="js/sprites.js?v=2"></script>
+<script src="js/common.js?v=2"></script>
+<script src="js/net-config.js?v=2"></script>
+<script src="js/net.js?v=2"></script>
+<script src="js/room.js?v=2"></script>
 </html>
