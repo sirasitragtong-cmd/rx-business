@@ -1,0 +1,49 @@
+﻿<!doctype html>
+<html lang="th"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เจ้าของห้อง • Rx Business</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/host.css">
+<main>
+<header><a href="index.html">Rx Business</a><b id="room">เจ้าของห้อง</b><span role="status" id="status"></span></header>
+<p id="error" role="alert" hidden></p>
+<section id="welcome" class="box register">
+<canvas id="art" width="480" height="270" class="scene"></canvas>
+<h2>เปิดห้องแข่งร้านยา</h2>
+<p>ตั้งกติกาและวางสภาวะแต่ละวันได้ก่อนเริ่มเกม รองรับผู้เล่นสูงสุด 200 คน</p>
+<button id="create">สร้างห้อง</button>
+</section>
+<div id="game" hidden>
+<section id="control" class="box">
+<div id="metrics"><div id="phase"></div><div id="timer"><small>เวลาที่เหลือ</small><b id="clock"></b></div><div><small id="unit"></small><b id="count"></b></div></div>
+<div id="actions">
+<button id="start">เริ่มเกม</button>
+<button id="pause"></button><button id="extend" class="alt">+30 วินาที</button><button id="skip">ข้ามช่วง</button><button id="finish" class="danger">จบเกม</button>
+<button id="csv">ดาวน์โหลด CSV</button>
+<button id="project" class="alt">โหมดฉายจอ</button>
+</div></section>
+<div id="columns">
+<div id="left">
+<section id="join" class="box register">
+<h2>สแกนเข้าห้อง</h2><strong id="code"></strong>
+<canvas id="qr" aria-label="คิวอาร์โค้ดเข้าห้อง"></canvas><a id="link" target="_blank" rel="noopener"></a>
+<button id="copy">คัดลอกลิงก์</button></section>
+<section id="podium" class="box" hidden></section>
+<section id="list" class="box"><div id="tabs"><button id="shops">ร้านค้า</button><button id="players">ผู้เล่น</button></div>
+<input type="search" id="search" placeholder="ค้นหาชื่อ" aria-label="ค้นหาชื่อ">
+<div id="rows" tabindex="0"></div></section></div>
+<aside class="box" id="private" hidden>
+<p class="warn">เฉพาะเจ้าของห้อง • หยุดแชร์จอก่อนเปิดดู</p>
+<details id="rules"><summary>กติกาห้อง</summary><form id="settings"></form></details>
+<div id="secret"></div>
+<h2>วางสภาวะล่วงหน้า</h2>
+<form id="planner"></form>
+<p id="notice" role="status"></p>
+</aside></div></div>
+</main>
+<footer>เกมจำลองเพื่อการศึกษา • เงินเป็นบาทและเป็นค่าสมมติ</footer>
+<script src="data/content.js"></script><script src="data/conditions.js"></script>
+<script src="js/sprites.js"></script><script src="js/vendor/qrcode.js"></script>
+<script src="js/net-config.js"></script><script src="js/net.js"></script>
+<script src="js/host.js"></script></html>

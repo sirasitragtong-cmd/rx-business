@@ -1,0 +1,82 @@
+﻿body{padding:12px}
+main{max-width:1480px}
+[hidden]{display:none!important}
+header,#actions,#tabs,#metrics,.entry,#podium{display:flex;align-items:center;gap:10px}
+header{margin:0 4px 12px 0;font-weight:bold;flex-wrap:wrap}
+header a{font:bold 24px 'Courier New';letter-spacing:-1px;text-decoration:none}
+a{color:#175363}
+#status{margin-left:auto}
+#welcome{max-width:540px;margin:6vh auto}
+#art{margin-bottom:18px}
+#error{position:sticky;top:0;z-index:4;background:#ffd6be;border:var(--line);padding:6px;font-weight:bold}
+#control{position:sticky;top:0;z-index:2;padding:10px 16px;background:var(--ink);color:white;box-shadow:4px 5px #298577}
+#metrics{justify-content:space-around;text-align:center;line-height:1.2}
+#phase{font-size:clamp(19px,2.1vw,38px);font-weight:bold}
+#metrics small{font-size:clamp(15px,1.4vw,24px)}
+#metrics b,#code{display:block;font:bold clamp(56px,6vw,114px)/1 'Courier New';color:var(--mint)}
+#metrics #clock{color:var(--gold)}
+#metrics #clock.urgent{color:#ff9982}
+#actions{margin-top:8px;color:var(--ink)}
+#actions button{font-size:clamp(16px,1.5vw,26px);margin:0;box-shadow:none}
+.danger{background:#ff9982}
+#columns,#left{display:grid;gap:14px;align-items:start;grid-template-columns:minmax(0,1.35fr) minmax(380px,1fr)}
+#columns:has(aside[hidden]){grid-template-columns:100%}
+#left{grid-template-columns:repeat(2,minmax(0,1fr))}
+#left:has(#join[hidden]):has(#podium[hidden]){grid-template-columns:100%}
+#columns:has(aside:not([hidden])) #left:has(#join:not([hidden])){grid-template-columns:minmax(260px,.95fr) minmax(0,1fr)}
+#join{text-align:center}
+#join h2{margin-bottom:4px}
+#code{color:var(--ink);font-size:clamp(44px,5vw,86px)}
+#qr{width:min(100%,32vh,360px);display:block;margin:6px auto}
+#link{display:block;font-size:15px}
+#rows{overflow:auto;max-height:clamp(210px,calc(100dvh - 440px),60vh);margin-top:8px;scrollbar-gutter:stable}
+.entry{border-bottom:1px dashed #948d83;padding:8px 0;justify-content:space-between}
+.entry button{width:auto;flex:none}
+.entry b{font-size:18px;display:block}
+#tabs [aria-pressed=true],#project[aria-pressed=true]{background:var(--mint)}
+#tabs [aria-pressed=false],#project[aria-pressed=false]{background:white}
+#private{max-height:calc(100dvh - 265px);overflow:auto}
+summary{font-size:19px;font-weight:bold}
+details{border-bottom:2px dashed #aaa18f;margin-bottom:12px}
+.grid{gap:0 10px}
+#notice{background:#c3e5dc;position:sticky;bottom:0;font-weight:bold;text-align:center}
+#podium{align-items:flex-end;text-align:center;justify-content:center;min-height:300px}
+#podium div{flex:1;min-width:0}
+#podium b{display:block;font-size:21px}
+#podium strong{display:block;border:var(--line);font:bold 40px monospace;background:#c3e5dc;height:100px}
+#podium div:first-child{order:2}
+#podium div:first-child strong{height:156px;background:var(--gold)}
+#podium div:nth-child(3){order:3}
+#podium div:nth-child(3) strong{height:75px;background:#ff9982}
+@media(max-width:1080px){
+#columns,#columns:has(aside:not([hidden])) #left:has(#join:not([hidden])){grid-template-columns:100%}
+#private{max-height:none;grid-row:1}
+#columns:not(:has(aside[hidden])) #left{grid-row:2}
+#join{grid-row:1}
+}
+@media(max-width:680px){
+header{gap:4px;font-size:14px}header a{font-size:18px}
+#control{padding:7px}
+#metrics{gap:3px}#metrics small{font-size:13px}
+#metrics b{font-size:clamp(27px,8vw,48px)}
+#phase{font-size:15px;max-width:31%}
+#actions{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#actions button{padding:4px;font-size:16px}
+#project:not([hidden]):last-child:nth-child(7){grid-column:1/-1}
+#actions:has(#start:not([hidden])) #start,#csv{grid-column:1/-1}
+#left{grid-template-columns:100%}
+#rows{max-height:42dvh}
+#podium{gap:4px}
+}
+html{scroll-padding-top:250px}
+#rows{padding-right:8px}
+#project{flex:1.6 0 auto;width:auto}
+#actions button:not(#project){flex:1}
+#actions:has(#start:not([hidden])) #start{flex:2}
+@media(max-width:680px){
+#metrics{display:grid;grid-template-columns:1fr 1fr}
+#phase{grid-column:1/-1;max-width:none}
+#metrics b{font-size:clamp(28px,9vw,44px)}
+#actions button{width:100%}
+#private{scroll-margin-top:30px}
+}

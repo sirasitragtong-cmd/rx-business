@@ -1,0 +1,29 @@
+﻿body{padding-top:0}
+header{display:flex;align-items:center;gap:8px;justify-content:space-between;position:sticky;top:0;background:var(--ink);color:white;max-width:1020px;margin:0 auto 14px;padding:10px;z-index:5;flex-wrap:wrap;font-size:14px}
+header a{color:var(--mint);font:bold 16px monospace}
+#clock{color:var(--gold);font-size:17px}
+#code{text-transform:uppercase}
+#error:not(:empty){padding:10px;background:#fffbee;margin:8px 0}
+#stage .box{padding:14px}
+.products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
+.product{display:grid;grid-template-columns:minmax(0,1fr) 70px 82px;gap:5px;align-items:center;padding:8px 0;border-bottom:2px dashed #c6bd9d}
+.product label{font-size:14px;margin:0}
+.product input{padding:4px;scroll-margin:110px 0 160px}
+.product small,.product b{display:block}
+.product canvas{float:left;margin-right:5px}
+.roles label{display:flex;align-items:center;gap:6px;margin:0;cursor:pointer}
+.roles input{width:22px}
+.chosen{background:var(--mint)}
+#send{display:block}
+#send button{width:100%}
+#send small{display:block}
+#send:empty{display:none}
+#send button[aria-pressed=true]{background:var(--mint)}
+@media(max-width:800px){
+.products{display:block}
+#stage .box{padding:9px}
+.product{font-size:14px;grid-template-columns:minmax(0,1fr) 59px 75px}
+.product canvas{width:24px}
+header{padding:7px;font-size:13px}
+#clock{font-size:15px}
+}

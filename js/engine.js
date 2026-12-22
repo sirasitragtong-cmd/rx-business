@@ -10,7 +10,10 @@ function random(key){
 const clamp=x=>Math.min(100,Math.max(0,x))
 function create({products:P,config:C,events,lessons=[]}){
   const qty=(s,id)=>s.lots[id].reduce((a,b)=>a+b.n,0)
-  const value=s=>P.reduce((a,p)=>a+p.cost*qty(s,p.id),0)
+  const factor=(map,id)=>(map?.all??1)*(map?.[id]??1)
+  const unitCost=(s,p)=>Math.round(p.cost*factor(s.cond?.cost,p.id)*100)/100
+  const worth=(lots,p)=>lots.reduce((sum,l)=>sum+l.n*(l.cost??p.cost),0)
+  const value=s=>P.reduce((a,p)=>a+worth(s.lots[p.id],p),0)
   const roll=(s,key)=>random(JSON.stringify([s.room,s.days,s.day,key]))
   function start({days,room='',name='',mode='เดี่ยว'}){
     if(!Number.isInteger(days)||days<3||days>60) throw Error('จำนวนวันไม่ถูกต้อง')
@@ -30,18 +33,19 @@ function create({products:P,config:C,events,lessons=[]}){
       const {n,price}=items[p.id]
       if(!Number.isSafeInteger(n)||n<0||!Number.isFinite(price)||price<p.refPrice/2||price>2*p.refPrice)
         throw Error('ตรวจจำนวนและราคาขายอีกครั้ง')
-      total+=n*p.cost
+      total+=n*unitCost(s,p)
     }
-    if(total>s.cash&&total>0) throw Error('เงินสดไม่พอ ลดจำนวนที่สั่งลง')
+    if(total>s.cash+1e-8&&total>0) throw Error('เงินสดไม่พอ ลดจำนวนที่สั่งลง')
     for(const p of P){
       const {n,price}=items[p.id]
       s.prices[p.id]=price
-      if(n) s.lots[p.id].push({n,end:s.day+p.shelfLifeDays-1})
+      if(n) s.lots[p.id].push({n,end:s.day+p.shelfLifeDays-1,...(unitCost(s,p)!==p.cost?{cost:unitCost(s,p)}:{})})
     }
     s.cash-=total
     s.spent+=total
   }
   function event(s){
+    if(s.cond?.event&&s.cond.event!=='random')return events.find(e=>e.id===s.cond.event)
     if(roll(s,'chance')>=C.eventChance) return
     const pool=events.filter(e=>e.minDay<=s.day)
     let r=roll(s,'event')*pool.reduce((a,e)=>a+e.weight,0)
@@ -58,7 +62,7 @@ function create({products:P,config:C,events,lessons=[]}){
   }
   function settle(s,index){
     if(!['morning','event'].includes(s.phase)) throw Error('ปิดบัญชีวันนี้แล้ว')
-    const e=event(s), choice=e?.choices[index]
+    const e=event(s), choice=e&&index===-1?{effects:{demand:{all:.9},satisfaction:-3},feedback:'ร้านตัดสินใจไม่ทัน'}:e?.choices[index]
     if(e&&!choice) throw Error('เลือกคำตอบก่อน')
     const f=choice?.effects||{}
     s.cash+=f.cash||0
@@ -66,25 +70,27 @@ function create({products:P,config:C,events,lessons=[]}){
     s.ethics=clamp(s.ethics+(f.ethics||0))
     if(f.demand) s.mods.push({end:s.day+(f.durationDays||1)-1,d:f.demand})
     s.mods=s.mods.filter(m=>m.end>=s.day)
-    const r={sales:0,cost:0,expired:0,loss:0,missing:0,fixed:C.rentPerDay+C.wagePerDay,
+    const r={sales:0,cost:0,expired:0,loss:0,missing:0,fixed:C.rentPerDay*(s.cond?.rentMult??1)+C.wagePerDay*(s.cond?.wageMult??1),
       adjustment:f.cash||0,interest:0,loan:0,spent:s.spent,rows:[],feedback:choice?.feedback,lesson:choice?.lesson}
     let premium=0,total=0
     for(const p of P){
       const id=p.id,ratio=s.prices[id]/p.refPrice
       const lost=Math.round(qty(s,id)*(f.stockLoss?.[id]||0))
+      const initial=worth(s.lots[id],p)
       take(s,id,lost)
-      const mult=s.mods.reduce((a,{d})=>a*(d.all??1)*(d[id]??1),1)
+      const afterLoss=worth(s.lots[id],p)
+      const mult=factor(s.cond?.demand,id)*s.mods.reduce((a,{d})=>a*(d.all??1)*(d[id]??1),1)
       const demand=Math.round(p.baseDemand*ratio**(-p.elasticity)*(.6+s.satisfaction/125)*mult*(.85+.3*roll(s,'market/'+id)))
       const sold=Math.min(demand,qty(s,id))
       take(s,id,sold)
-      const before=qty(s,id)
+      const before=qty(s,id),afterSale=worth(s.lots[id],p)
       s.lots[id]=s.lots[id].filter(l=>l.end>s.day)
       const expired=before-qty(s,id)
       r.rows.push({id,demand,sold,expired,lost})
-      r.expired+=expired*p.cost
-      r.loss+=lost*p.cost
+      r.expired+=afterSale-worth(s.lots[id],p)
+      r.loss+=initial-afterLoss
       r.sales+=sold*s.prices[id]
-      r.cost+=sold*p.cost
+      r.cost+=afterLoss-afterSale
       r.missing+=demand-sold
       total+=demand
       premium+=Math.max(0,ratio-1)/P.length
@@ -131,7 +137,7 @@ function create({products:P,config:C,events,lessons=[]}){
     const start=Math.floor(random(JSON.stringify([s.room,s.days,trigger]))*pool.length)
     return pool[(start+count-1)%pool.length]
   }
-  return {lessonFor,start,order,event,settle,next,score,qty,value,roll}
+  return {unitCost,lessonFor,start,order,event,settle,next,score,qty,value,roll}
 }
 if(typeof window!=='undefined') window.RX_ENGINE={create}
 if(typeof module!=='undefined') module.exports={create}

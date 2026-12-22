@@ -76,6 +76,12 @@ function home(){
  el(sign,'h1','Rx Business')
  el(sign,'p','เกมบริหารร้านยา')
  scene(sign)
+ const links=div(sign,'roomLinks')
+ for(const [text,file] of [['เข้าห้อง','room.html'],['สร้างห้อง','host.html']]){
+  const b=button(links,text,()=>{location.href=file},'alt')
+  b.disabled=!window.RX_NET?.available
+ }
+ if(!window.RX_NET?.available)el(sign,'small','ห้องออนไลน์ยังไม่พร้อม • เล่นแบบออฟไลน์ได้')
  const f=el(start,'form',null,'box register')
  el(f,'h2','เปิดร้านของคุณ')
  let old
@@ -87,7 +93,7 @@ function home(){
  const custom=input(f,'จำนวนวัน (3–60)','number',10,{min:3,max:60,required:true})
  days.onchange=()=>custom.disabled=custom.parentNode.hidden=days.selectedIndex!==3
  days.onchange()
- const room=input(f,'รหัสห้อง (เว้นว่างเพื่อสุ่ม)','text','',{placeholder:'ใช้รหัสและจำนวนวันเดียวกันเพื่อแข่งกัน',maxLength:40})
+ const room=input(f,'รหัสตลาดออฟไลน์ (เว้นว่างเพื่อสุ่ม)','text','',{placeholder:'ใช้รหัสและจำนวนวันเดียวกันเพื่อแข่งกัน',maxLength:40})
  el(f,'button','เริ่มเกม ▶')
  if(old)el(f,'small','เริ่มเกมใหม่จะแทนที่เซฟเดิม')
  f.onsubmit=e=>{
