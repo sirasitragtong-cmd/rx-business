@@ -205,5 +205,7 @@ function help(online){
  d.onclick=e=>{if(e.target===d)d.close()}
  d.showModal()
 }
-window.RX_UI={fmt,baht,signed,el,btn,icon,hud,steps,note,stepper,item,tabs,line,report,scores,help}
+// ชื่อแต่ละช่วงของวัน ใช้ทั้งหน้าคุมเกมและจอฉาย
+const phases={lobby:'รอผู้เล่น',plan:'สั่งของและตั้งราคา',event:'ตอบเหตุการณ์',result:'ดูผลของวัน',finished:'จบการแข่งขัน'}
+window.RX_UI={phases,fmt,baht,signed,el,btn,icon,hud,steps,note,stepper,item,tabs,line,report,scores,help}
 })()
