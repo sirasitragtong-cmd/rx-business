@@ -70,31 +70,6 @@ window.RX_LEADERBOARD=window.RX_LEADERBOARD||{
   localStorage.setItem('rx.rank.'+entry.days,JSON.stringify(sorted.slice(0,100)))
  }
 }
-let audio,sound=false
-function tone(notes){
- if(!sound||!audio)return
- notes.forEach((hz,i)=>{
-  const start=audio.currentTime+i*.095
-  const osc=audio.createOscillator(),vol=audio.createGain()
-  osc.type='square';osc.frequency.value=hz
-  vol.gain.setValueAtTime(.028,start)
-  vol.gain.exponentialRampToValueAtTime(.0001,start+.085)
-  osc.connect(vol);vol.connect(audio.destination)
-  osc.start(start);osc.stop(start+.09)
- })
-}
-function soundButton(parent){
- const b=button(parent,'',async()=>{
-  if(sound){sound=false;sync();return}
-  try{
-   audio ||= new AudioContext()
-   await audio.resume()
-   sound=true;sync();tone([523,784])
-  }catch{warning.textContent='เบราว์เซอร์นี้เปิดเสียงไม่ได้'}
- },'alt')
- function sync(){b.textContent=sound?'ปิดเสียง':'เปิดเสียง'}
- sync()
-}
 function home(){
  clear()
  const start=div(main,'start'),sign=div(start,'sign')
@@ -132,7 +107,6 @@ function render(){
  const head=div(main,'row')
  el(head,'small',s.mode+' • '+s.name+' • ห้อง '+s.room+(s.debt?' • หนี้ ฿'+fmt(s.debt):''))
  const actions=div(head,'actions')
- soundButton(actions)
  button(actions,'หน้าแรก',home,'alt')
  ;({morning,event:showEvent,evening,end})[s.phase]()
 }
@@ -213,7 +187,7 @@ function morning(){
   try{G.order(s,s.cart)}catch(e){amount.textContent=e.message;return}
   delete s.cart
   if(!open)return render()
-  if(G.event(s)){tone([392,523,392]);s.phase='event';render()}else walk()
+  if(G.event(s)){s.phase='event';render()}else walk()
  }
  f.onsubmit=e=>{e.preventDefault();commit(true)}
 }
@@ -223,22 +197,14 @@ function showEvent(){
  e.choices.forEach((c,i)=>button(box,c.label,()=>walk(i),'choice'))
 }
 function walk(i){
- const report=G.settle(s,i);clear();save()
- if(matchMedia('(prefers-reduced-motion: reduce)').matches){
-  tone(report.sales?[784,1047,523,659,784]:[523,659,784]);return render()
- }
- if(report.sales)tone([784,1047])
- function closeDay(){
-  tone([523,659,784])
-  render()
- }
-
+ G.settle(s,i);clear();save()
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return render()
  const box=div(main,'box narrow')
  el(box,'h2','ลูกค้าเข้าร้านแล้ว')
  const draw=scene(box)
  let step=0
  const timer=setInterval(()=>{draw(++step);if(step>=26)finish()},78)
- function finish(){clearInterval(timer);closeDay()}
+ function finish(){clearInterval(timer);render()}
  button(box,'ข้าม',finish)
 }
 function line(p,k,v){
