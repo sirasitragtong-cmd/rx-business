@@ -110,7 +110,7 @@ function render(){
 function menu(){
  const d=el(document.body,'dialog'),box=el(d,'div',null,'stack')
  d.setAttribute('aria-label','เมนู')
- el(box,'h2','ร้าน '+s.name)
+ el(box,'h2',s.name)
  const info=el(box,'div')
  line(info,'รหัสตลาด',s.room);line(info,'หนี้',baht(s.debt))
  btn(box,'เล่นต่อ',()=>d.close())

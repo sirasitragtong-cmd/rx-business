@@ -219,6 +219,9 @@ thead th{white-space:nowrap;font-size:14px;color:var(--soft);font-weight:400;bor
 .coach .row button:only-child{margin-left:auto}
 dialog{border:var(--line);background:var(--paper);color:inherit;padding:20px;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overscroll-behavior:contain}
 dialog::backdrop{background:rgb(20 26 44/.62)}
+dialog.help[open]{display:flex}
+.help>.stack{flex:1;min-width:0;min-height:0;grid-template-rows:auto minmax(0,1fr) auto}
+dialog.help ol{padding-bottom:6px;overflow:hidden auto;overscroll-behavior:contain;outline-offset:-3px}
 ol.how{margin:0;padding:0;list-style:none;display:grid;gap:14px}
 ol.how li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px}
 ol.how b{display:block}

@@ -196,7 +196,7 @@ function scores(parent,q){
  }
 }
 function help(online){
- const d=el(document.body,'dialog');d.setAttribute('aria-label','วิธีเล่น')
+ const d=el(document.body,'dialog',null,'help');d.setAttribute('aria-label','วิธีเล่น')
  const box=el(d,'div',null,'stack')
  el(box,'h2','วิธีเล่น')
  const list=el(box,'ol',null,'how')
