@@ -34,7 +34,7 @@ U.world=function(page,{people=3,walk=false,lamps=true,done}={}){
   for(let j=0;Y+60+j*10<H;j++)for(let i=0;i*16<W;i++){fill(i*16,Y+60+j*10,16,10,(i+j)%2?'a':'w');fill(i*16,Y+60+j*10,16,1,'i')}
   if(!mini){
    for(let i=0;i*10<W;i++){fill(i*10,0,10,6,i%2?'w':'r');fill(i*10+1,6,8,1,i%2?'s':'d')}
-   if(lamps&&w>=150)for(let X=left+76;X<W;X+=52)put('bg_lamp',X,7)
+   if(lamps&&w>=150&&Y>=7)for(let X=left+76;X<W;X+=52)put('bg_lamp',X,7)
   }
   // จัดของเรียงจากซ้ายไปขวา เพิ่มชั้นยาเมื่อมีที่
   const row=[['counter',56,43],['shelf',36,17]]

@@ -271,7 +271,7 @@ html{scroll-padding-bottom:130px}
 .stagepage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
 .sign{height:auto;gap:4px;padding:calc(var(--px)*8 + 8px) 16px 0}
 .spot{flex:none;height:calc(var(--px)*82);margin-bottom:calc(var(--px)*2)}
-.view .stagepage:not(.full) .sign{padding-top:calc(var(--px)*2)}
+.view .stagepage:not(.full) .sign{padding-top:calc(var(--px)*8)}
 .stagepage.full .spot{margin-top:9dvh}
 .sign p{font-size:16px;line-height:1.45}
 .col{align-self:start;padding:8px 12px 16px;gap:12px}
