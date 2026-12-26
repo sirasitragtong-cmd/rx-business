@@ -189,7 +189,7 @@ function menu(){
 const pct=n=>fmt(Math.round(n*1000)/10)+'%'
 // ราคาที่แต่ละร้านขายเมื่อวาน ร้านเราอยู่ช่องแรกเสมอ
 function rivals(){
- const m=state.market,own=state.shop.id,shops=[...m.list].sort((a,b)=>(b.shopId===own)-(a.shopId===own)||a.rank-b.rank)
+ const m=state.market,shops=[...m.list].sort((a,b)=>!!b.me-!!a.me||a.rank-b.rank)
  const d=el(document.body,'dialog',null,'rivals'),box=el(d,'div',null,'stack')
  d.setAttribute('aria-label','ร้านคู่แข่ง')
  el(box,'h2','ราคาและส่วนแบ่งตลาดเมื่อวาน')
@@ -197,16 +197,16 @@ function rivals(){
  const wrap=el(box,'div',null,'scroll');wrap.tabIndex=0
  const table=el(wrap,'table'),tr=el(el(table,'thead'),'tr'),body=el(table,'tbody')
  el(tr,'th','สินค้า').scope='col'
- for(const x of shops){const th=el(tr,'th',null,x.shopId===own?'mine':'');th.scope='col';el(th,'b',x.shopId===own?'ร้านคุณ':x.name);if(x.closed)el(th,'small','ปิดร้านแล้ว')}
- const row=(name,values,mark)=>{const r=el(body,'tr'),h=el(r,'th',name);h.scope='row';values.forEach((v,i)=>el(r,'td',v,[shops[i].shopId===own?'mine':'',mark?.(i)?'low':''].join(' ').trim()));return r}
+ for(const x of shops){const th=el(tr,'th',null,x.me?'mine':'');th.scope='col';el(th,'b',x.me?'ร้านคุณ':x.name);if(x.closed)el(th,'small','ปิดร้านแล้ว')}
+ const row=(name,values,mark)=>{const r=el(body,'tr'),h=el(r,'th',name);h.scope='row';values.forEach((v,i)=>el(r,'td',v,[shops[i].me?'mine':'',mark?.(i)?'low':''].join(' ').trim()));return r}
  row('ส่วนแบ่งตลาด',shops.map(x=>pct(x.share))).className='sum'
- for(const p of P){const v=shops.map(x=>x.prices[p.id]),low=Math.min(...v);row(p.name,v.map(baht),i=>v[i]===low&&Math.max(...v)>low)}
+ for(const [i,p] of P.entries()){const v=shops.map(x=>x.prices[i]),low=Math.min(...v);row(p.name,v.map(baht),i=>v[i]===low&&Math.max(...v)>low)}
  btn(box,'ปิด',()=>d.close())
  d.onclose=()=>d.remove();d.onclick=e=>{if(e.target===d)d.close()}
  d.showModal()
 }
 function marketShare(parent){
- const s=state,m=s.market,own=m.list.find(x=>x.shopId===s.shop.id),r=s.shop.report,end=s.phase==='finished'
+ const s=state,m=s.market,own=m.list.find(x=>x.me),r=s.shop.report,end=s.phase==='finished'
  const box=el(parent,'section',null,'panel stack share');box.id='share'
  const top=el(box,'div');el(top,'h2',end?'ส่วนแบ่งตลาดทั้งเกม':'ส่วนแบ่งตลาดวันนี้')
  el(top,'div',own?pct(own.share):'0%','big');el(top,'small',(own?'อันดับ '+own.rank+' จาก '+m.shops+' ร้าน ':'')+'ถ้าแบ่งเท่ากันได้ร้านละ '+pct(1/m.shops))
@@ -237,7 +237,7 @@ function plan(view){
  for(const r of ['order','price'])el(tab.keys[r],'b','','ok')
  const keeper=el(box,'p',null,'small soft')
  box.append(list)
- rows=P.map(p=>U.item(list,p,{lots:s.lots[p.id],day:s.day,prev:prev?.rows.find(v=>v.id===p.id),cost:state.costs[p.id],rival:state.market?.rivals[p.id]}))
+ rows=P.map(p=>U.item(list,p,{lots:s.lots[p.id],day:s.day,prev:prev?.rows.find(v=>v.id===p.id),cost:state.costs[p.id],rival:state.market?.rivals[P.indexOf(p)]}))
  for(const r of rows)for(const f of ['order','price']){
   const i=r[f],key=f+'s.'+r.p.id
   i.addEventListener('input',()=>{if(i.validity.valid)edit({[key]:+i.value});else r.update()})

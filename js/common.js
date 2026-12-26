@@ -96,7 +96,7 @@ function item(parent,p,{lots,day,prev,cost,rival}){
  const gain=fact(fp,'กำไร','')
  if(rival){
   const f=el(fp,'span')
-  for(const [t,v] of [['คู่แข่งเฉลี่ย ',Math.round(rival.avg)],['ถูกสุด ',rival.low]]){el(el(f,'i',t),'b',baht(v));f.append(' ')}
+  for(const [t,v] of [['คู่แข่งเฉลี่ย ',rival[1]],['ถูกสุด ',rival[0]]]){el(el(f,'i',t),'b',baht(v));f.append(' ')}
   f.title='ราคาที่ร้านอื่นขายเมื่อวาน เฉลี่ยและถูกที่สุด'
  }
  const order=stepper(row,'p-order','จำนวนที่สั่ง '+p.name,{min:0,max:1000000,step:1,inputMode:'numeric'},1)
