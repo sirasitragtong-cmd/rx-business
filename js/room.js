@@ -165,9 +165,10 @@ function lobby(){
  line(info,'เงินเริ่มต้น',baht(k.startCash))
  line(info,'เวลาสั่งของและตั้งราคา',time(k.planSec))
  line(info,'เวลาตอบเหตุการณ์',time(k.eventSec))
+ line(info,'ลูกค้า',k.compete?'ทุกร้านแย่งกัน':'แต่ละร้านมีของตัวเอง')
  tally=line(info,'คนในห้องตอนนี้','')
  const ready=s.settings.mode==='team'?side:box
- btn(ready,'อ่านวิธีเล่น',()=>U.help(true),'alt')
+ btn(ready,'อ่านวิธีเล่น',()=>U.help(true,k.compete),'alt')
  const a=el(ready,'a',localStorage.getItem('rx.tutorial.done')?'ฝึกเล่นอีกรอบ':'เพิ่งเคยเล่น? ฝึกก่อน 3 นาที','button alt');a.href='index.html#tutorial';a.target='_blank'
  U.world(page,{walk:true})
 }
@@ -178,18 +179,56 @@ function menu(){
  const info=el(box,'div');line(info,'รหัสห้อง',state.code)
  if(state.shop?.engineState.debt)line(info,'หนี้',baht(state.shop.engineState.debt))
  btn(box,'เล่นต่อ',()=>d.close())
- btn(box,'วิธีเล่น',()=>{d.close();U.help(true)},'alt')
+ btn(box,'วิธีเล่น',()=>{d.close();U.help(true,state.settings.compete)},'alt')
  btn(box,'ออกไปหน้าแรก',()=>{flush();location.href='index.html'},'alt')
  el(box,'small','เปิดห้องเดิมจากเครื่องนี้ จะกลับเข้าร้านเดิมให้เอง')
  d.onclose=()=>d.remove()
  d.onclick=e=>{if(e.target===d)d.close()}
  d.showModal()
 }
+const pct=n=>fmt(Math.round(n*1000)/10)+'%'
+// ราคาที่แต่ละร้านขายเมื่อวาน ร้านเราอยู่ช่องแรกเสมอ
+function rivals(){
+ const m=state.market,own=state.shop.id,shops=[...m.list].sort((a,b)=>(b.shopId===own)-(a.shopId===own)||a.rank-b.rank)
+ const d=el(document.body,'dialog',null,'rivals'),box=el(d,'div',null,'stack')
+ d.setAttribute('aria-label','ร้านคู่แข่ง')
+ el(box,'h2','ราคาและส่วนแบ่งตลาดเมื่อวาน')
+ el(box,'p',(m.shops>m.list.length?'แสดงร้านคุณและ 10 ร้านที่ขายได้มากที่สุด จาก '+m.shops+' ร้าน ':'')+'ช่องสีเขียวคือราคาถูกที่สุดในตารางนี้ วันนี้แต่ละร้านอาจเปลี่ยนราคาอีก','small soft')
+ const wrap=el(box,'div',null,'scroll');wrap.tabIndex=0
+ const table=el(wrap,'table'),tr=el(el(table,'thead'),'tr'),body=el(table,'tbody')
+ el(tr,'th','สินค้า').scope='col'
+ for(const x of shops){const th=el(tr,'th',null,x.shopId===own?'mine':'');th.scope='col';el(th,'b',x.shopId===own?'ร้านคุณ':x.name);if(x.closed)el(th,'small','ปิดร้านแล้ว')}
+ const row=(name,values,mark)=>{const r=el(body,'tr'),h=el(r,'th',name);h.scope='row';values.forEach((v,i)=>el(r,'td',v,[shops[i].shopId===own?'mine':'',mark?.(i)?'low':''].join(' ').trim()));return r}
+ row('ส่วนแบ่งตลาด',shops.map(x=>pct(x.share))).className='sum'
+ for(const p of P){const v=shops.map(x=>x.prices[p.id]),low=Math.min(...v);row(p.name,v.map(baht),i=>v[i]===low&&Math.max(...v)>low)}
+ btn(box,'ปิด',()=>d.close())
+ d.onclose=()=>d.remove();d.onclick=e=>{if(e.target===d)d.close()}
+ d.showModal()
+}
+function marketShare(parent){
+ const s=state,m=s.market,own=m.list.find(x=>x.shopId===s.shop.id),r=s.shop.report,end=s.phase==='finished'
+ const box=el(parent,'section',null,'panel stack share');box.id='share'
+ const top=el(box,'div');el(top,'h2',end?'ส่วนแบ่งตลาดทั้งเกม':'ส่วนแบ่งตลาดวันนี้')
+ el(top,'div',own?pct(own.share):'0%','big');el(top,'small',(own?'อันดับ '+own.rank+' จาก '+m.shops+' ร้าน ':'')+'ถ้าแบ่งเท่ากันได้ร้านละ '+pct(1/m.shops))
+ if(!end&&own&&r){
+  const n=r.swing
+  note(box,n<0?'ic_warn':'ic_flag',n>0?'ดึงลูกค้ามาได้เพิ่ม '+fmt(n)+' ชิ้น':n<0?'เสียลูกค้าให้ร้านอื่น '+fmt(-n)+' ชิ้น':'ลูกค้าไม่เพิ่มไม่ลดจากการแข่ง',
+   n>0?'ราคาหรือความพอใจของร้านคุณดีกว่าค่าเฉลี่ยของตลาด':n<0?'ร้านอื่นถูกกว่าหรือลูกค้าพอใจกว่าโดยเฉลี่ย เช้าหน้าเทียบราคาก่อนตั้งราคาใหม่':'ราคาและความพอใจของร้านคุณใกล้เคียงกับตลาด')
+  if(r.walk)el(box,'p','ขายได้เพิ่มอีก '+fmt(r.walk)+' ชิ้นให้ลูกค้าที่ร้านอื่นของหมด')
+  if(r.missing)el(box,'p','ของคุณขาด '+fmt(r.missing)+' ชิ้น ลูกค้าส่วนใหญ่เดินไปร้านอื่น')
+ }
+ const list=el(box,'div'),most=m.list[0].share||1
+ for(const x of m.list.filter(x=>x.rank<=5||x===own)){
+  const me=x===own,d=el(list,'div',null,'bar'+(me?' me':''))
+  el(d,'span',x.rank+'. '+x.name+(me?' (คุณ)':''));el(d,'b',pct(x.share));el(el(d,'div',null,'meter'),'i').style.width=x.share/most*100+'%'
+ }
+}
 function plan(view){
  const s=state.shop.engineState,k=state.settings,c=state.condition,prev=state.shop.report
  const fixed=Math.round(k.rentPerDay*(c?.rentMult||1)+k.wagePerDay*(c?.wageMult||1))
  const page=el(view,'div',null,'layout'),box=el(page,'section',null,'panel stack')
- const title=el(box,'h2')
+ const head=el(box,'div',null,'row'),title=el(head,'h2')
+ if(state.market)btn(head,'ดูร้านคู่แข่ง',rivals,'alt').id='rivals'
  const list=el(document.createDocumentFragment(),'div',null,'items')
  tab=U.tabs(box,list,[['order',pics.order,roles.order],['price',pics.price,roles.price]],id=>{
   title.textContent=id==='order'?'วันนี้จะสั่งอะไรเพิ่ม':'วันนี้จะขายราคาเท่าไร'
@@ -198,7 +237,7 @@ function plan(view){
  for(const r of ['order','price'])el(tab.keys[r],'b','','ok')
  const keeper=el(box,'p',null,'small soft')
  box.append(list)
- rows=P.map(p=>U.item(list,p,{lots:s.lots[p.id],day:s.day,prev:prev?.rows.find(v=>v.id===p.id),cost:state.costs[p.id]}))
+ rows=P.map(p=>U.item(list,p,{lots:s.lots[p.id],day:s.day,prev:prev?.rows.find(v=>v.id===p.id),cost:state.costs[p.id],rival:state.market?.rivals[p.id]}))
  for(const r of rows)for(const f of ['order','price']){
   const i=r[f],key=f+'s.'+r.p.id
   i.addEventListener('input',()=>{if(i.validity.valid)edit({[key]:+i.value});else r.update()})
@@ -313,6 +352,7 @@ function result(view){
  }
  if(!end){sums();condition(view)}
  const grid=el(view,'div',null,'cols');points(grid);board(grid)
+ if(s.market)marketShare(grid)
  if(end)sums()
  if(s.phase==='result'&&s.settings.mode==='team')crew=el(grid,'section',null,'panel stack')
  if(end){const a=el(el(view,'div',null,'dock'),'a','กลับหน้าแรก','button alt');a.href='index.html'}
@@ -328,6 +368,7 @@ function build(){
  if(s.phase!=='finished'){U.steps(bar,{plan:0,event:1,result:2}[s.phase]);if(s.phase==='plan')condition(stage)}
  if(s.phase==='plan'&&!st.closed){
   if(s.round===1&&!localStorage.getItem('rx.tutorial.done'))note(stage,'ic_bulb','วันแรกเริ่มแบบนี้','ดูว่าของแต่ละอย่างพอขายไหม เปิดแท็บตั้งราคา แล้วกด "ส่งแผนวันนี้"')
+  if(s.round===1&&s.settings.compete&&s.counts.shops>1)note(stage,'ic_flag','ห้องนี้ทุกร้านแย่งลูกค้ากัน','ลูกค้า 7 ใน 10 คนเลือกร้านที่ถูกกว่าและลูกค้าพอใจกว่า พรุ่งนี้เช้าจะเห็นว่าร้านอื่นขายราคาเท่าไร')
   plan(stage)
  }else if(s.phase==='event'&&s.event)showEvent(stage)
  else result(stage)

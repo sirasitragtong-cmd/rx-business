@@ -99,6 +99,9 @@ function rules(parent){
  const [b]=set('คนต่อทีม');ui.rules.size=b
  seg(b,'teamSize','คนต่อทีม',[2,3,4,5].map(n=>[n,n]),s.settings.teamSize,v=>change({teamSize:+v}))
  el(b,'small','แต่ละทีมดูแลร้านเดียวกัน แบ่งหน้าที่กันเอง')
+ const [m]=set('แย่งลูกค้า')
+ seg(m,'compete','แย่งลูกค้า',[[true,'แย่งกัน'],[false,'ไม่แย่ง']],!!s.settings.compete,v=>{change({compete:v==='true'});syncRules()})
+ ui.market=el(m,'small')
  const [c]=set('เล่นกี่วัน')
  number(c,'rounds','จำนวนวัน',3,30,1)
  ui.length=el(c,'small')
@@ -137,7 +140,8 @@ function syncRules(){
  const team=settingOf('mode')==='team',plan=settingOf('planSec'),event=settingOf('eventSec'),result=settingOf('resultSec')
  ui.rules.size.hidden=!team
  ui.modeHint.textContent=team?'ผู้เล่นเลือกทีมและหน้าที่เองตอนรอเริ่ม':'ทุกคนมีร้านของตัวเอง'
- for(const k of ['mode','teamSize','boardVisible','earlyAdvance'])for(const i of document.getElementsByName(k))i.checked=i.value===String(settingOf(k))
+ for(const k of ['mode','teamSize','boardVisible','earlyAdvance','compete'])for(const i of document.getElementsByName(k))i.checked=i.value===String(settingOf(k)??false)
+ ui.market.textContent=settingOf('compete')?'ลูกค้า 7 ใน 10 คนเลือกร้านที่ถูกและบริการดีกว่า ผู้เล่นเห็นราคาเมื่อวานของกันและกัน':'แต่ละร้านมีลูกค้าของตัวเอง แข่งกันที่คะแนนอย่างเดียว'
  for(const i of document.getElementsByName('pace'))i.checked=Object.entries(paces[i.value][1]).every(([k,v])=>settingOf(k)===v)
  ui.pace.textContent='คิดแผน '+mins(plan)+' ตอบเหตุการณ์ '+mins(event)+' ดูผล '+mins(result)
  ui.length.textContent='ทั้งเกมไม่เกิน '+fmt(Math.ceil(settingOf('rounds')*(plan+event+result)/60))+' นาที ส่งครบก่อนก็เร็วขึ้น'
@@ -252,6 +256,7 @@ function custom(parent,n){
 }
 
 // ผู้เล่นและร้าน
+const pct=n=>fmt(Math.round(n*1000)/10)+'%'
 const ranked=()=>[...s.shops].sort((a,b)=>b.total-a.total||b.profit-a.profit).map((x,i)=>({...x,rank:i+1}))
 const sentIn=x=>s.phase==='plan'?x.submitted.order&&x.submitted.price:x.submitted.event
 function crowd(parent){
@@ -270,7 +275,7 @@ function people(force){
  if(!ui.people)return
  const players=tab==='players',names=new Map(s.shops.map(x=>[x.id,x.name])),end=s.phase==='finished'
  const hide=!open&&s.settings.boardVisible==='end'&&!end,list=players?s.players:hide?s.shops:ranked()
- const next=JSON.stringify([tab,s.phase,hide,list.map(x=>players?[x.id,x.name,x.online,x.teamId,x.roles]:[x.id,x.name,x.online,x.closed,x.total,x.submitted])])
+ const next=JSON.stringify([tab,s.phase,hide,list.map(x=>players?[x.id,x.name,x.online,x.teamId,x.roles]:[x.id,x.name,x.online,x.closed,x.total,x.submitted,x.share])])
  if(next===ui.stamp&&!force)return
  ui.stamp=next
  if(ui.crowd)ui.crowd.textContent='ผู้เล่น '+s.players.length+' คน'
@@ -287,6 +292,7 @@ function people(force){
    if(!x.online&&!end)el(r,'span','หลุดอยู่','chip bad')
    if(!end)btn(r,'นำออก',()=>ask('นำ '+x.name+' ออกจากห้อง?','ผู้เล่นคนนี้จะหลุดจากเกมทันที','นำออก',()=>send('kick',{playerId:x.id}),'danger'),'link').setAttribute('aria-label','นำ '+x.name+' ออก')
   }else{
+   if(!hide&&x.share!==undefined)el(t,'small','ส่วนแบ่งตลาด'+(end?'ทั้งเกม ':'ล่าสุด ')+pct(x.share))
    if(x.closed)el(r,'span','ปิดร้าน','chip bad')
    else if(['plan','event'].includes(s.phase)){const ok=sentIn(x);el(r,'span',ok?'ส่งแล้ว':'รอส่ง','chip '+(ok?'good':''))}
    if(!x.online&&!end)el(r,'span','หลุดอยู่','chip bad')
@@ -332,7 +338,10 @@ function playing(){
  btn(keys,nextWord[s.phase],()=>{
   const wait=s.shops.filter(x=>!x.closed).length-s.counts.submitted
   if(s.phase==='result'||!wait)send('skip')
-  else ask(nextWord[s.phase]+'เลย?','อีก '+wait+' ร้านยังไม่ส่ง เกมจะใช้ค่าที่กรอกไว้ล่าสุด',nextWord[s.phase],()=>send('skip'))
+  else{
+   const at=s.round+s.phase
+   ask(nextWord[s.phase]+'เลย?','อีก '+wait+' ร้านยังไม่ส่ง เกมจะใช้ค่าที่กรอกไว้ล่าสุด',nextWord[s.phase],()=>{if(at===s.round+s.phase)send('skip')})
+  }
  },'alt').id='skip'
  el(dock,'small','หมดเวลาแล้วเกมไปต่อเอง','wide')
  const box=el(right,'section',null,'panel stack')
@@ -352,7 +361,7 @@ function finished(){
 }
 function csv(){
  const clean=v=>{let t=String(v??'');if(/^[\s\uFEFF]*[=+@-]/.test(t)&&typeof v!=='number')t="'"+t;return '"'+t.replaceAll('"','""')+'"'}
- const data=[['อันดับ','ร้าน','คะแนน','กำไร','เงินสด','ความพอใจ','คะแนนจริยธรรม','สถานะ'],...ranked().map(x=>[x.rank,x.name,x.total,x.profit,x.cash,x.satisfaction,x.ethics,x.closed?'ปิด':'เปิด'])]
+ const data=[['อันดับ','ร้าน','คะแนน','กำไร','เงินสด','ความพอใจ','คะแนนจริยธรรม','สถานะ',...(s.settings.compete?['ส่วนแบ่งตลาดทั้งเกม (%)']:[])],...ranked().map(x=>[x.rank,x.name,x.total,x.profit,x.cash,x.satisfaction,x.ethics,x.closed?'ปิด':'เปิด',...(s.settings.compete?[Math.round((x.share||0)*1000)/10]:[])])]
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob(['\ufeff'+data.map(r=>r.map(clean).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}))
  a.download='Rx-'+s.code+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)

@@ -12,7 +12,8 @@
   const content = {
     config: {
       startCash: 4500, rentPerDay: 160, wagePerDay: 240, startSatisfaction: 65,
-      startEthics: 75, loanAmount: 1500, loanInterestRate: 0.1, targetProfitPerDay: 500, eventChance: 0.78
+      startEthics: 75, loanAmount: 1500, loanInterestRate: 0.1, targetProfitPerDay: 500, eventChance: 0.78,
+      roaming: 0.7, pricePull: 2, servicePull: 1.5 // แย่งลูกค้าในห้องแข่ง: สัดส่วนขาจร แรงดึงจากราคา แรงดึงจากความพอใจ
     },
     products: [
       product('pain','ยาแก้ปวด','กล่อง',18,30,8,1.9,28,12,'ขายบ่อย ลองกันเงินไว้เติมทุกเช้า'),

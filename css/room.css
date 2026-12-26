@@ -37,3 +37,22 @@ html{scroll-padding-top:64px}
 .top b{font-size:16px}
 #clock b{font-size:22px}
 }
+dialog.rivals{width:min(1200px,calc(100vw - 24px))}
+dialog.rivals[open]{display:flex}
+.rivals>.stack{flex:1;min-height:0;grid-template-rows:auto auto minmax(0,1fr) auto}
+.scroll{overflow:auto;overscroll-behavior:contain;outline-offset:-3px}
+.facts i{font-style:normal;white-space:nowrap}
+.rivals table{width:auto;min-width:100%;border-collapse:separate;border-spacing:0}
+.rivals :is(th,td){padding:9px 10px;white-space:nowrap}
+.rivals thead th{color:var(--ink);position:sticky;top:0;background:var(--paper);z-index:1}
+.rivals thead b{display:block;max-width:100px;overflow:hidden;text-overflow:ellipsis}
+.rivals :is(thead,tbody) th:first-child{position:sticky;left:0;background:var(--paper);text-align:left;font-weight:400;z-index:1;padding-left:0}
+.rivals thead th:first-child{z-index:2}
+.rivals .mine{background:var(--tint)}
+.rivals .low{background:var(--mint);font-weight:600}
+.rivals .sum :is(th,td){font-weight:600;border-bottom:var(--line)}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:6px 0}
+.bar .meter{grid-column:1/-1;height:12px}
+.bar.me{background:var(--tint);margin-inline:-10px;padding-inline:10px}
+.bar b{font-variant-numeric:tabular-nums}
+@media(max-width:740px){.rivals tbody th:first-child{white-space:normal;min-width:112px}.rivals :is(th,td){padding:8px}dialog.rivals{padding:14px}.rivals h2{font-size:20px}.p-price span{display:inline-block;margin-right:8px}}

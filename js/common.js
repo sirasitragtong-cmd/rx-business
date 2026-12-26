@@ -74,7 +74,7 @@ function stepper(parent,cls,name,props,by){
 }
 const roomFor=(p,prev)=>prev?prev.demand:Math.ceil(p.baseDemand)
 // แถวสินค้าหนึ่งแถว มีทั้งช่องสั่งของและช่องราคา แสดงทีละแท็บ
-function item(parent,p,{lots,day,prev,cost}){
+function item(parent,p,{lots,day,prev,cost,rival}){
  const qty=lots.reduce((n,l)=>n+l.n,0),need=roomFor(p,prev)
  const row=el(parent,'div',null,'item');row.dataset.id=p.id
  icon(row,p.sprite)
@@ -94,6 +94,11 @@ function item(parent,p,{lots,day,prev,cost}){
  else fact(fo,'ขายวันละ',fmt(p.baseDemand))
  fact(fp,'ทุน',baht(cost))
  const gain=fact(fp,'กำไร','')
+ if(rival){
+  const f=el(fp,'span')
+  for(const [t,v] of [['คู่แข่งเฉลี่ย ',Math.round(rival.avg)],['ถูกสุด ',rival.low]]){el(el(f,'i',t),'b',baht(v));f.append(' ')}
+  f.title='ราคาที่ร้านอื่นขายเมื่อวาน เฉลี่ยและถูกที่สุด'
+ }
  const order=stepper(row,'p-order','จำนวนที่สั่ง '+p.name,{min:0,max:1000000,step:1,inputMode:'numeric'},1)
  const price=stepper(row,'p-price','ราคาขาย '+p.name,{min:p.refPrice/2,max:p.refPrice*2,step:.01,inputMode:'decimal'},1)
  const soon=lots.filter(l=>l.end-day<=2)
@@ -174,6 +179,7 @@ function report(parent,r,{lesson,quote}={}){
   const tr=el(body,'tr'),lack=v.demand-v.sold
   const th=el(tr,'td',D.products.find(p=>p.id===v.id).name)
   if(v.expired)el(th,'div','ทิ้ง '+v.expired+' เพราะหมดอายุ','small down')
+  if(v.walk)el(th,'div','ลูกค้าจากร้านที่ของหมด '+v.walk,'small')
   el(tr,'td',fmt(v.demand));el(tr,'td',fmt(v.sold));el(tr,'td',lack?fmt(lack):'0',lack?'warn':'soft')
  }
 }
@@ -184,7 +190,7 @@ function scores(parent,q){
   const m=el(d,'div',null,'meter');el(m,'i').style.width=Math.round(v/max*100)+'%'
  }
 }
-function help(online){
+function help(online,compete){
  const d=el(document.body,'dialog',null,'help');d.setAttribute('aria-label','วิธีเล่น')
  const box=el(d,'div',null,'stack')
  el(box,'h2','วิธีเล่น')
@@ -196,6 +202,7 @@ function help(online){
   ['ic_moon','เย็น: อ่านบัญชี','ดูว่ากำไรหรือขาดทุนเพราะอะไร แล้วใช้วางแผนวันถัดไป'],
   ['ic_trophy','คะแนนเต็ม 1,250','กำไร 750 ความพอใจ 250 จริยธรรม 250 เงินติดลบครั้งแรกจะได้กู้ฉุกเฉิน ติดลบครั้งที่สองร้านปิด']]
  if(online)all.splice(4,0,['ic_clock','ในห้องแข่งมีเวลาจำกัด','กดส่งเมื่อพร้อม ถ้าหมดเวลา เกมใช้ค่าที่กรอกไว้ล่าสุด แข่งเป็นทีมจะแบ่งหน้าที่กันในร้านเดียว'])
+ if(compete)all.splice(2,0,['ic_flag','ทุกร้านแย่งลูกค้ากัน','ลูกค้า 7 ใน 10 คนเลือกร้านที่ถูกกว่าและลูกค้าพอใจกว่า ของหมดเมื่อไรเขาไปร้านอื่น ตอนเช้าดูราคาที่คู่แข่งขายเมื่อวานได้'])
  for(const [pic,title,text] of all){
   const li=el(list,'li');icon(li,pic)
   const t=el(li,'div');el(t,'b',title);el(t,'span',text)

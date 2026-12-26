@@ -60,7 +60,8 @@ function create({products:P,config:C,events,lessons=[]}){
       if(!lots[0].n) lots.shift()
     }
   }
-  function settle(s,index){
+  // ครึ่งแรกของการปิดวัน: ผลของเหตุการณ์และจำนวนที่ลูกค้าอยากซื้อจากร้านนี้
+  function begin(s,index){
     if(!['morning','event'].includes(s.phase)) throw Error('ปิดบัญชีวันนี้แล้ว')
     const e=event(s), choice=e&&index===-1?{effects:{demand:{all:.9},satisfaction:-3},feedback:'ร้านตัดสินใจไม่ทัน'}:e?.choices[index]
     if(e&&!choice) throw Error('เลือกคำตอบก่อน')
@@ -72,23 +73,34 @@ function create({products:P,config:C,events,lessons=[]}){
     s.mods=s.mods.filter(m=>m.end>=s.day)
     const r={sales:0,cost:0,expired:0,loss:0,missing:0,fixed:C.rentPerDay*(s.cond?.rentMult??1)+C.wagePerDay*(s.cond?.wageMult??1),
       adjustment:f.cash||0,interest:0,loan:0,spent:s.spent,rows:[],feedback:choice?.feedback,lesson:choice?.lesson}
-    let premium=0,total=0
+    const want={}
     for(const p of P){
       const id=p.id,ratio=s.prices[id]/p.refPrice
       const lost=Math.round(qty(s,id)*(f.stockLoss?.[id]||0))
       const initial=worth(s.lots[id],p)
       take(s,id,lost)
       const afterLoss=worth(s.lots[id],p)
+      r.loss+=initial-afterLoss
+      r.rows.push({id,lost})
       const mult=factor(s.cond?.demand,id)*s.mods.reduce((a,{d})=>a*(d.all??1)*(d[id]??1),1)
-      const demand=Math.round(p.baseDemand*ratio**(-p.elasticity)*(.6+s.satisfaction/125)*mult*(.85+.3*roll(s,'market/'+id)))
+      want[id]=p.baseDemand*ratio**(-p.elasticity)*(.6+s.satisfaction/125)*mult*(.85+.3*roll(s,'market/'+id))
+    }
+    return {s,r,want}
+  }
+  // ครึ่งหลัง: ขายจริงแล้วลงบัญชี ถ้าไม่มี market แปลว่าร้านนี้ไม่ได้แย่งลูกค้ากับใคร
+  function finish({s,r,want},market){
+    let premium=0,total=0
+    for(const row of r.rows){
+      const p=P.find(p=>p.id===row.id),id=p.id,ratio=s.prices[id]/p.refPrice
+      const walk=market?.[id].walk||0,demand=(market?market[id].demand:Math.round(want[id]))+walk
+      const afterLoss=worth(s.lots[id],p)
       const sold=Math.min(demand,qty(s,id))
       take(s,id,sold)
       const before=qty(s,id),afterSale=worth(s.lots[id],p)
       s.lots[id]=s.lots[id].filter(l=>l.end>s.day)
       const expired=before-qty(s,id)
-      r.rows.push({id,demand,sold,expired,lost})
+      Object.assign(row,{demand,sold,expired},walk?{walk}:{})
       r.expired+=afterSale-worth(s.lots[id],p)
-      r.loss+=initial-afterLoss
       r.sales+=sold*s.prices[id]
       r.cost+=afterLoss-afterSale
       r.missing+=demand-sold
@@ -118,6 +130,42 @@ function create({products:P,config:C,events,lessons=[]}){
     s.phase='evening'
     return r
   }
+  const settle=(s,index)=>finish(begin(s,index))
+  // ทุกร้านในห้องแบ่งลูกค้าขาจรกองเดียวกัน ร้านที่ถูกกว่าและลูกค้าพอใจกว่าได้มากกว่า
+  // ถ้าทุกร้านเหมือนกันหมด แต่ละร้านได้ลูกค้าเท่ากับตอนไม่แย่งกัน
+  function compete(list,closed=[]){
+    const days=list.map(({s,index})=>begin(s,index)),R=C.roaming,market=days.map(()=>({}))
+    if(!days.length)return
+    for(const p of P){
+      const id=p.id,base=days[0].s,sum=days.reduce((n,d)=>n+d.want[id],0)
+      const pull=days.map(({s,want})=>want[id]*(s.prices[id]/p.refPrice)**(-C.pricePull)*(.6+s.satisfaction/125)**C.servicePull)
+      const all=pull.reduce((a,b)=>a+b,0)
+      // ลูกค้าขาจรของร้านที่ปิดไปแล้วต้องหาร้านใหม่
+      let walkers=closed.length*R*p.baseDemand*factor(base.cond?.demand,id)*(.85+.3*roll(base,'market/'+id))
+      const left=days.map(({s,want},i)=>{
+        const roam=R*sum*pull[i]/all,demand=Math.round((1-R)*want[id]+roam),stock=qty(s,id)
+        market[i][id]={demand,walk:0}
+        walkers+=Math.min(Math.max(0,demand-stock),roam)
+        return Math.max(0,stock-demand)
+      })
+      // ของหมด ลูกค้าเดินไปอีกหนึ่งร้านที่ยังมีของ แล้วซื้อถ้าราคารับได้
+      const open=pull.reduce((n,x,i)=>n+(left[i]?x:0),0),from=Math.floor(roll(base,'walk/'+id)*days.length)
+      for(let k=0,due=0,given=0;open&&k<days.length;k++){
+        const i=(from+k)%days.length
+        if(!left[i])continue
+        due+=walkers*pull[i]/open*Math.min(1,(days[i].s.prices[id]/p.refPrice)**(-p.elasticity))
+        const n=Math.round(due)-given
+        given+=n;market[i][id].walk=Math.min(left[i],n)
+      }
+    }
+    days.forEach((d,i)=>{
+      d.r.swing=P.reduce((n,{id})=>n+market[i][id].demand-Math.round(d.want[id]),0)
+      d.r.walk=P.reduce((n,{id})=>n+market[i][id].walk,0)
+      finish(d,market[i])
+    })
+    const sales=days.reduce((n,d)=>n+d.r.sales,0)
+    for(const {r} of days)r.share=sales?r.sales/sales:0
+  }
   function next(s){
     if(s.phase!=='evening') throw Error('ยังไม่ปิดบัญชี')
     if(s.closed||s.day===s.days) s.phase='end'
@@ -137,7 +185,7 @@ function create({products:P,config:C,events,lessons=[]}){
     const start=Math.floor(random(JSON.stringify([s.room,s.days,trigger]))*pool.length)
     return pool[(start+count-1)%pool.length]
   }
-  return {unitCost,lessonFor,start,order,event,settle,next,score,qty,value,roll}
+  return {unitCost,lessonFor,start,order,event,settle,compete,next,score,qty,value,roll}
 }
 if(typeof window!=='undefined') window.RX_ENGINE={create}
 if(typeof module!=='undefined') module.exports={create}
