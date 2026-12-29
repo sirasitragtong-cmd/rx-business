@@ -5,7 +5,7 @@ const U=window.RX_UI,{fmt,baht,el,btn,icon,note,line}=U
 const roles={order:'สั่งของ',price:'ตั้งราคา',event:'ตอบเหตุการณ์'},pics={order:'ic_cart',price:'ic_tag',event:'ic_noon'}
 const jobs={order:'ดูของในร้านและเงินที่เหลือ',price:'เลือกราคาขายของแต่ละอย่าง',event:'เลือกวิธีรับมือเรื่องกลางวัน'}
 const labels={lobby:'รอเริ่มเกม',plan:'เหลือเวลา',event:'เหลือเวลา',result:'ไปต่อใน',finished:'จบเกมแล้ว'}
-let state,net,online=false,offset=0,stamp='',timer,pending={},sent={},savedKey
+let waiting,state,net,online=false,offset=0,stamp='',timer,pending={},sent={},savedKey
 let rows=[],choices=[],dock,tab,crew,crewStamp='',tally,teamName='',held=false,late=false
 function get(key){try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
 function put(key,v){try{localStorage.setItem(key,JSON.stringify(v))}catch{err.textContent='บันทึกในเครื่องไม่ได้ อย่าปิดหน้านี้'}}
@@ -29,7 +29,7 @@ function connect(code,name,token){
   onError:m=>{
    err.textContent=m.message
    if(!state||m.code==='kicked'||!online){
-    net?.close();join.hidden=false;stage.replaceChildren();state=dock=null;stamp='';clock()
+    net?.close();join.hidden=false;clearWait();stage.replaceChildren();state=dock=null;stamp='';clock()
     $('where').textContent='Rx Business';$('status').textContent=''
     join.querySelector('button').disabled=false;put(savedKey,null)
    }
@@ -77,7 +77,7 @@ function value(k){
 const change=x=>x>1?'เพิ่ม '+Math.round((x-1)*100)+'%':'ลด '+Math.round((1-x)*100)+'%'
 function condition(p){
  const c=state.condition
- if(!c?.news)return
+ if(!c?.news&&!(state.phase==='event'&&c?.title))return
  const n=note(p,'ic_flag',c.title?'วันนี้: '+c.title:'ข่าวลือวันนี้',c.news)
  if(state.phase==='plan')el(n.lastChild,'small','ป้าย "พอขาย" คิดจากวันปกติ อ่านข่าวแล้วเผื่อจำนวนเอง')
  if(!c.title)return
@@ -266,9 +266,48 @@ function side(page){
  d.say=el(box,'div',null,'say');d.say.role='status'
  return d
 }
+const duties=phase=>phase==='plan'?['order','price']:['event']
+function confirmed(role){
+ const prefix=role==='event'?'choice':role+'s.'
+ return state.shop.submitted[role]&&!Object.keys({...sent,...pending}).some(k=>k.startsWith(prefix))
+}
+function shouldWait(){
+ const {phase,shop,event}=state
+ return !!shop&&!shop.engineState?.closed&&(phase==='plan'||(phase==='event'&&!!event))&&duties(phase).every(confirmed)
+}
+function clearWait(){
+ waiting?.scene?.dispose()
+ waiting=null
+}
+function waitScene(){
+ const {page,sign,spot}=U.stage(stage,'full')
+ page.classList.add('waiting')
+ const header=el(sign,'div',null,'row')
+ el(header,'h2','วันที่ '+state.round+(state.phase==='plan'?' ส่งแผนแล้ว':' ส่งคำตอบแล้ว'))
+ btn(header,'เมนู',menu,'alt')
+ const message=el(sign,'p')
+ message.role='status'
+ const edit=btn(sign,'ถอนการยืนยันเพื่อแก้ไข',()=>{
+  send({t:'submit',round:state.round,phase:state.phase,on:false})
+ },'alt')
+ edit.id='undoSubmit'
+ if(state.phase==='plan'&&P.reduce((sum,p)=>sum+state.costs[p.id]*value('orders.'+p.id),0)>state.shop.engineState.cash)
+  el(sign,'small','เงินไม่พอ ของรายการท้ายจะไม่ได้รับ','warn')
+ spot()
+ waiting={message,edit,scene:U.world(page,{queue:true,lamps:false})}
+}
 function sync(){
+ if(waiting){
+  const {message,edit,scene}=waiting
+  const text=!online?'ร้านคุณส่งแล้ว กำลังเชื่อมต่อใหม่':state.paused?'คนจัดหยุดเวลาไว้':state.settings.earlyAdvance?'รอร้านอื่นส่งครบหรือหมดเวลา':'ห้องนี้รอจนหมดเวลา'
+  if(message.textContent!==text)message.textContent=text
+  edit.hidden=!duties(state.phase).some(can)
+  edit.disabled=!online||state.paused
+  scene?.pause(state.paused||!online)
+  return
+ }
  if(!dock||!state?.shop)return
- const {shop,phase,paused,counts}=state,group=state.settings.mode==='team'
+ const {shop,phase,paused}=state,group=state.settings.mode==='team'
  for(const r of rows){
   for(const f of ['order','price']){
    const v=String(value(f+'s.'+r.p.id)),i=r[f]
@@ -280,8 +319,7 @@ function sync(){
  }
  const pick=value('choice')
  choices.forEach((b,i)=>{b.disabled=paused||!can('event');b.setAttribute('aria-pressed',i===pick)})
- const relevant=phase==='plan'?['order','price']:['event'],mine=relevant.filter(can)
- const done=r=>shop.submitted[r]&&!Object.keys({...sent,...pending}).some(k=>k.startsWith(r==='event'?'choice':r+'s.'))
+ const relevant=duties(phase),mine=relevant.filter(can),done=confirmed
  const mineDone=mine.length>0&&mine.every(done),rest=relevant.filter(r=>!done(r))
  let over=false
  if(phase==='plan'){
@@ -298,7 +336,7 @@ function sync(){
  dock.go.className=mineDone?'alt':''
  dock.go.disabled=!online||paused||!mine.length||(phase==='event'&&pick<0)
  dock.go.onclick=()=>{flush();send({t:'submit',round:state.round,phase,on:!mineDone})}
- const wait=!rest.length?'ร้านคุณพร้อมแล้ว ส่งแล้ว '+counts.submitted+' จาก '+counts.shops+' ร้าน':rest.map(r=>{
+ const wait=!rest.length?'ร้านคุณส่งแล้ว รอห้องไปช่วงถัดไป':rest.map(r=>{
   const who=lead(r).map(q=>q.name).join(', ');return roles[r]+(who?' ('+who+')':'')
  }).join(' และ ')
  const say=!online?'เน็ตหลุด ค่าที่กรอกยังอยู่ กำลังต่อใหม่':paused?'คนจัดหยุดเวลาไว้ รอสักครู่':over?'เงินไม่พอ ของรายการท้ายจะไม่ได้รับ ลดจำนวนลง':
@@ -357,11 +395,13 @@ function result(view){
  if(s.phase==='result'&&s.settings.mode==='team')crew=el(grid,'section',null,'panel stack')
  if(end){const a=el(el(view,'div',null,'dock'),'a','กลับหน้าแรก','button alt');a.href='index.html'}
 }
-function build(){
+function build(wait){
+ clearWait()
  const s=state,shop=s.shop
  stage.replaceChildren();rows=[];choices=[];dock=tab=crew=tally=null;crewStamp=''
  if(s.phase==='lobby')return lobby()
  if(!shop){const {page,col,spot}=U.stage(stage);spot();crew=el(col,'section',null,'panel stack');U.world(page);return}
+ if(wait)return waitScene()
  const st=shop.engineState
  const bar=U.hud(stage,{day:s.round,days:s.settings.rounds,cash:st.cash,satisfaction:st.satisfaction,ethics:st.ethics})
  btn(bar,'เมนู',menu)
@@ -370,7 +410,10 @@ function build(){
   if(s.round===1&&!localStorage.getItem('rx.tutorial.done'))note(stage,'ic_bulb','วันแรกเริ่มแบบนี้','ดูว่าของแต่ละอย่างพอขายไหม เปิดแท็บตั้งราคา แล้วกด "ส่งแผนวันนี้"')
   if(s.round===1&&s.settings.compete&&s.counts.shops>1)note(stage,'ic_flag','ห้องนี้ทุกร้านแย่งลูกค้ากัน','ลูกค้า 7 ใน 10 คนเลือกร้านที่ถูกกว่าและลูกค้าพอใจกว่า พรุ่งนี้เช้าจะเห็นว่าร้านอื่นขายราคาเท่าไร')
   plan(stage)
- }else if(s.phase==='event'&&s.event)showEvent(stage)
+ }else if(s.phase==='event'){
+  if(s.event)showEvent(stage)
+  else condition(stage)
+ }
  else result(stage)
 }
 function render(s){
@@ -390,10 +433,11 @@ function render(s){
   stash()
   if(Object.keys(pending).length&&!s.paused&&!timer)timer=setTimeout(flush,600)
  }
- const look=JSON.stringify([key,s.phase==='lobby'?s.settings:s.condition,s.phase==='result'||s.phase==='finished'?[s.board,s.shop?.report?.net,s.shop?.score.total]:0])
+ const wait=shouldWait(),switching=wait!==!!waiting
+ const look=JSON.stringify([key,wait,s.phase==='lobby'?s.settings:s.condition,s.phase==='result'||s.phase==='finished'?[s.board,s.shop?.report?.net,s.shop?.score.total]:0])
  if(render.look!==look||!stage.firstChild){
-  render.look=look;build()
-  if(moved){window.scrollTo(0,0);if(s.phase!=='lobby')document.querySelector('main').focus({preventScroll:true})}
+  render.look=look;build(wait)
+  if(moved||switching){window.scrollTo(0,0);if(s.phase!=='lobby')document.querySelector('main').focus({preventScroll:true})}
  }
  people();sync()
  if(tally)tally.textContent=s.counts.online+' คน'

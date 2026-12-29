@@ -56,3 +56,9 @@ dialog.rivals[open]{display:flex}
 .bar.me{background:var(--tint);margin-inline:-10px;padding-inline:10px}
 .bar b{font-variant-numeric:tabular-nums}
 @media(max-width:740px){.rivals tbody th:first-child{white-space:normal;min-width:112px}.rivals :is(th,td){padding:8px}dialog.rivals{padding:14px}.rivals h2{font-size:20px}.p-price span{display:inline-block;margin-right:8px}}
+
+.waiting .sign{height:auto;min-height:0;gap:12px}
+.stagepage.waiting .spot{flex:1;min-height:calc(var(--px)*82);margin-block:0}
+.waiting .sign>button{width:auto;align-self:flex-start}
+.waiting .sign p{color:var(--teal);font-weight:600}
+@media(max-width:480px){.waiting h2{font-size:20px}.stagepage.waiting .spot{margin-bottom:10dvh}}

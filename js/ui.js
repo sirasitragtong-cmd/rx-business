@@ -185,11 +185,19 @@ function walk(i){
  G.settle(s,i);clear();save()
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return render()
  const view=el(main,'div',null,'view'),{page,sign,spot}=U.stage(view,'full'),row=el(sign,'div',null,'row')
- let over=false
- const finish=()=>{if(!over){over=true;if(page.isConnected)render()}}
+ let over=false,scene,timeout
+ const finish=()=>{
+  if(over)return
+  over=true;clearTimeout(timeout);scene?.dispose()
+  if(page.isConnected)render()
+ }
  el(row,'h2','ร้านเปิดแล้ว ลูกค้ากำลังเข้ามา')
  btn(row,'ดูบัญชีเลย',finish,'alt')
- spot();U.world(page,{walk:true,lamps:false,done:finish})
+ spot()
+ scene=U.world(page,{queue:true,pace:37,lamps:false})
+ if(!scene)return finish()
+ scene.pause(false)
+ timeout=setTimeout(finish,2184)
 }
 function evening(view){
  const r=s.history.at(-1)
